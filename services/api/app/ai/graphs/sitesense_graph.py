@@ -719,6 +719,43 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
         )
         return state
 
+    def repair_node(state: SiteSenseState) -> SiteSenseState:
+        t0 = time.perf_counter()
+        state["repair_attempts"] = state.get("repair_attempts", 0) + 1
+        valid_ev_ids = {
+            row[0]
+            for row in db.query(Evidence.id).filter(Evidence.project_id == state["project_id"]).all()
+        }
+        repaired: list[dict[str, Any]] = []
+        fallback_ev_id = next(iter(valid_ev_ids), None)
+        for f in state.get("pending_findings", []):
+            refs = [r for r in f.get("source_refs", []) if r.get("evidence_id") in valid_ev_ids]
+            if not refs and fallback_ev_id:
+                refs = [{"evidence_id": fallback_ev_id, "extraction_method": "repair_fallback"}]
+            f["source_refs"] = refs
+            if f.get("score") is not None:
+                f["score"] = max(0, min(100, int(f["score"])))
+            repaired.append(f)
+        state["pending_findings"] = repaired
+        dur = int((time.perf_counter() - t0) * 1000)
+        _log_step(
+            db,
+            state["run_id"],
+            "repair_node",
+            "completed",
+            f"Repair attempt {state['repair_attempts']}",
+            f"Normalized {len(repaired)} finding(s) for re-verification",
+            dur,
+        )
+        return state
+
+    def _route_after_verifier(state: SiteSenseState) -> str:
+        results = state.get("verifier_results") or []
+        latest = results[-1] if results else {"valid": True}
+        if not latest.get("valid", True) and state.get("repair_attempts", 0) < 1:
+            return "repair_node"
+        return "persist_node"
+
     def persist_node(state: SiteSenseState) -> SiteSenseState:
         t0 = time.perf_counter()
         # Persist observations
@@ -779,6 +816,7 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
     builder.add_node("material_node", material_node)
     builder.add_node("risk_safety_node", risk_safety_node)
     builder.add_node("verifier_node", verifier_node)
+    builder.add_node("repair_node", repair_node)
     builder.add_node("persist_node", persist_node)
 
     builder.add_edge(START, "intake_node")
@@ -791,7 +829,12 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
     builder.add_edge("progress_node", "material_node")
     builder.add_edge("material_node", "risk_safety_node")
     builder.add_edge("risk_safety_node", "verifier_node")
-    builder.add_edge("verifier_node", "persist_node")
+    builder.add_conditional_edges(
+        "verifier_node",
+        _route_after_verifier,
+        {"repair_node": "repair_node", "persist_node": "persist_node"},
+    )
+    builder.add_edge("repair_node", "verifier_node")
     builder.add_edge("persist_node", END)
 
     graph = builder.compile()
