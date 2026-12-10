@@ -1,0 +1,26 @@
+{
+  "dataset_name": "sitesense-synthetic-eval-v1",
+  "disclaimer": "Synthetic evaluation fixtures for workflow, schema, and risk scoring verification.",
+  "cases": [
+    {"id": "EVAL-01", "zone": "TA-F2-E", "milestone": "M06", "modality": "image", "expected_observation_type": "work_activity", "expected_risk_level": "high", "limitations": ["Partial corridor view"]},
+    {"id": "EVAL-02", "zone": "TA-F2-E", "milestone": "M06", "modality": "audio", "expected_observation_type": "material", "expected_risk_level": "high", "limitations": ["Ambient site noise"]},
+    {"id": "EVAL-03", "zone": "TB-F1-N", "milestone": "M10", "modality": "image", "expected_observation_type": "potential_safety_concern", "expected_risk_level": "high", "limitations": ["Angle obscures slab edge"]},
+    {"id": "EVAL-04", "zone": "SITE-YARD", "milestone": "M06", "modality": "image", "expected_observation_type": "visible_material", "expected_risk_level": "medium", "limitations": ["Bag count cannot be exact from single photo"]},
+    {"id": "EVAL-05", "zone": "TA-F2-W", "milestone": "M07", "modality": "document", "expected_observation_type": "scope", "expected_risk_level": "low", "limitations": ["Rev 2 supersedes Rev 1"]},
+    {"id": "EVAL-06", "zone": "TB-F2-S", "milestone": "M11", "modality": "image", "expected_observation_type": "work_activity", "expected_risk_level": "high", "limitations": ["Predecessor M10 delayed"]},
+    {"id": "EVAL-07", "zone": "TA-F1-W", "milestone": "M04", "modality": "image", "expected_observation_type": "work_activity", "expected_risk_level": "low", "limitations": ["Completed and confirmed"]},
+    {"id": "EVAL-08", "zone": "TA-F2-E", "milestone": "M08", "modality": "audio", "expected_observation_type": "progress", "expected_risk_level": "medium", "limitations": ["Blocked by M06"]},
+    {"id": "EVAL-09", "zone": "TB-F1-N", "milestone": "M10", "modality": "video", "expected_observation_type": "equipment", "expected_risk_level": "medium", "limitations": ["Sampled frames only"]},
+    {"id": "EVAL-10", "zone": "SITE-YARD", "milestone": "M05", "modality": "document", "expected_observation_type": "material", "expected_risk_level": "medium", "limitations": ["BOQ CSV row reference"]},
+    {"id": "EVAL-11", "zone": "TA-F2-E", "milestone": "M06", "modality": "image", "expected_observation_type": "potential_quality_concern", "expected_risk_level": "medium", "limitations": ["Lighting shadow"]},
+    {"id": "EVAL-12", "zone": "TB-F2-S", "milestone": "M12", "modality": "image", "expected_observation_type": "unknown", "expected_risk_level": "low", "limitations": ["Insufficient visual evidence"]},
+    {"id": "EVAL-13", "zone": "TA-F2-W", "milestone": "M13", "modality": "document", "expected_observation_type": "scope", "expected_risk_level": "low", "limitations": ["Pending confirmation"]},
+    {"id": "EVAL-14", "zone": "SITE-YARD", "milestone": "M01", "modality": "image", "expected_observation_type": "site_condition", "expected_risk_level": "low", "limitations": ["None"]},
+    {"id": "EVAL-15", "zone": "TA-F2-E", "milestone": "M05", "modality": "audio", "expected_observation_type": "work_activity", "expected_risk_level": "low", "limitations": ["Speaker accent"]},
+    {"id": "EVAL-16", "zone": "TB-F1-N", "milestone": "M10", "modality": "image", "expected_observation_type": "potential_safety_concern", "expected_risk_level": "critical", "limitations": ["Requires safety officer inspection"]},
+    {"id": "EVAL-17", "zone": "TA-F1-W", "milestone": "M03", "modality": "document", "expected_observation_type": "scope", "expected_risk_level": "low", "limitations": ["Historical record"]},
+    {"id": "EVAL-18", "zone": "TA-F2-E", "milestone": "M06", "modality": "image", "expected_observation_type": "visible_material", "expected_risk_level": "medium", "limitations": ["Occlusion by scaffolding"]},
+    {"id": "EVAL-19", "zone": "TB-F2-S", "milestone": "M11", "modality": "audio", "expected_observation_type": "potential_safety_concern", "expected_risk_level": "high", "limitations": ["Verbal report unverified"]},
+    {"id": "EVAL-20", "zone": "SITE-YARD", "milestone": "M06", "modality": "document", "expected_observation_type": "material", "expected_risk_level": "high", "limitations": ["Cement stock shortfall"]}
+  ]
+}

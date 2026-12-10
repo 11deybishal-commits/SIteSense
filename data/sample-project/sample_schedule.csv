@@ -1,0 +1,3 @@
+task_code,task_name,zone_code,planned_start,planned_finish,predecessor_codes,weight,status
+M14,Tower A Floor 2 Plastering Prep,TA-F2-E,2026-12-15,2026-12-28,M06,1.0,not_started
+M15,Tower B Floor 1 Rebar Safety Signoff,TB-F1-N,2026-12-10,2026-12-18,M10,1.0,at_risk

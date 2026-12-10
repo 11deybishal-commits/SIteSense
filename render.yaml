@@ -1,0 +1,40 @@
+databases:
+  - name: sitesense-db
+    plan: free
+    databaseName: sitesense
+    user: sitesense
+
+services:
+  - type: web
+    name: sitesense-api
+    runtime: python
+    plan: free
+    rootDir: services/api
+    buildCommand: pip install --upgrade pip && pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sitesense-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: QUEUE_BACKEND
+        value: inline
+      - key: STORAGE_BACKEND
+        value: local
+      - key: LOCAL_STORAGE_DIR
+        value: /tmp/sitesense_storage
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: CORS_ORIGIN_REGEX
+        value: "https://.*\\.netlify\\.app"
