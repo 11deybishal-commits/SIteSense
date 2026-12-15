@@ -33,22 +33,21 @@ class Settings(BaseSettings):
     S3_SECURE: bool = False
     LOCAL_STORAGE_DIR: str = "./.local_storage"
 
-    # Groq API (backend only, never exposed to frontend)
-    GROQ_API_KEY: str = ""
-    GROQ_TEXT_MODEL: str = "openai/gpt-oss-20b"
-    GROQ_VISION_MODEL: str = "qwen/qwen3.8-27b"
-    GROQ_STT_MODEL: str = "whisper-large-v3-turbo"
-    GROQ_STT_FALLBACK_MODEL: str = "whisper-large-v3"
-    GROQ_MAX_CONCURRENT_REQUESTS: int = 2
-    GROQ_DAILY_REQUEST_BUDGET: int = 150
-    GROQ_MAX_CALLS_PER_WORKFLOW: int = 8
-    GROQ_MAX_IMAGES_PER_REQUEST: int = 3
-    GROQ_TIMEOUT_SECONDS: int = 60
+    # Gemini API (backend only, never exposed to frontend)
+    GEMINI_API_KEY: str = ""
+    GEMINI_TEXT_MODEL: str = "gemini-2.5-flash"
+    GEMINI_VISION_MODEL: str = "gemini-2.5-flash"
+    GEMINI_STT_MODEL: str = "gemini-2.5-flash"
+    GEMINI_STT_FALLBACK_MODEL: str = "gemini-2.5-flash-lite"
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
+    GEMINI_MAX_CONCURRENT_REQUESTS: int = 2
+    GEMINI_DAILY_REQUEST_BUDGET: int = 150
+    GEMINI_MAX_CALLS_PER_WORKFLOW: int = 8
+    GEMINI_MAX_IMAGES_PER_REQUEST: int = 3
+    GEMINI_TIMEOUT_SECONDS: int = 60
 
-    # Local Hugging Face embeddings (no hosted HF Inference Providers)
-    HF_EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
-    HF_LOCAL_CACHE_DIR: str = "./.model-cache"
-    EMBEDDING_DEVICE: str = "cpu"
+    # Embeddings ('gemini' with deterministic local hash fallback when key missing/offline; or 'local')
+    EMBEDDING_BACKEND: str = "gemini"
     EMBEDDING_DIM: int = 384
 
     # Upload & media limits
@@ -57,9 +56,9 @@ class Settings(BaseSettings):
     VIDEO_FRAME_INTERVAL_SECONDS: int = 5
     MAX_VIDEO_FRAMES: int = 12
 
-    # CORS (supports Netlify production & preview URLs)
+    # CORS (supports Vercel & Netlify production/preview URLs)
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001"
-    CORS_ORIGIN_REGEX: str = r"https://.*\.netlify\.app"
+    CORS_ORIGIN_REGEX: str = r"https://.*\.(vercel|netlify)\.app"
 
     @property
     def sqlalchemy_database_url(self) -> str:

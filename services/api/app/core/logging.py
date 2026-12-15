@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 _REDACT_PATTERNS = [
+    (re.compile(r"(AIza[0-9A-Za-z_\-]{20,})"), "[REDACTED_GEMINI_KEY]"),
+    (re.compile(r"(AQ\.[0-9A-Za-z_\-]{20,})"), "[REDACTED_GEMINI_KEY]"),
     (re.compile(r"(gsk_[A-Za-z0-9_\-]+)"), "[REDACTED_GROQ_KEY]"),
     (re.compile(r"(Bearer\s+[A-Za-z0-9\-_\.]+)", re.IGNORECASE), "Bearer [REDACTED]"),
 ]

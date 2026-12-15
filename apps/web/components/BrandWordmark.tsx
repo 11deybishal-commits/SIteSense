@@ -1,50 +1,105 @@
-export function BrandLogo({ size = "sm" }: { size?: "sm" | "md" }) {
-  const imgCls = size === "md" ? "h-10 w-auto" : "h-8 w-auto";
-  const textCls = size === "md" ? "text-xl" : "text-lg";
+import React from "react";
+
+/**
+ * Crisp geometric architectural monogram inspired by cantilevered beams & structural grids.
+ * Renders cleanly on both pure white editorial headers and matte obsidian workspace rails.
+ */
+export function SiteSenseMark({
+  className = "h-6 w-6",
+  variant = "light",
+}: {
+  className?: string;
+  variant?: "light" | "dark";
+}) {
+  const primary = variant === "dark" ? "#FFFFFF" : "#0B1B3A";
+  const accent = "#2F53F4";
+
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Left structural column & rising diagonal */}
+      <path d="M5 27V11L15 5V11L10.5 13.7V27H5Z" fill={primary} />
+      {/* Right cantilevered tower */}
+      <path d="M17.5 11.5L27 6V27H21.5V15.5L17.5 17.8V11.5Z" fill={primary} />
+      {/* Blueprint cobalt datum square */}
+      <rect x="13" y="21" width="6" height="6" fill={accent} />
+    </svg>
+  );
+}
+
+export function BrandLogo({
+  size = "sm",
+  variant = "dark",
+}: {
+  size?: "sm" | "md";
+  variant?: "light" | "dark";
+}) {
+  const markCls = size === "md" ? "h-8 w-8" : "h-6 w-6";
+  const textCls = size === "md" ? "text-[22px]" : "text-[18px]";
+  const isDark = variant === "dark";
+
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
-      <div className="rounded-lg bg-black/90 px-1.5 py-1 border border-zinc-800/80 flex items-center justify-center shrink-0">
-        <img
-          src="/images/sitesense-logo.png"
-          alt="SiteSense Logo"
-          className={`${imgCls} object-contain mix-blend-lighten`}
-        />
-      </div>
-      <span className={`${textCls} font-bold tracking-tight text-white leading-none`}>
-        Site<span className="font-cursive font-bold text-amber-400 italic ml-0.5 pr-0.5">Sense</span>
+      <SiteSenseMark className={`${markCls} shrink-0`} variant={variant} />
+      <span
+        className={`${textCls} leading-none tracking-[0.04em] uppercase flex items-baseline gap-[1px] ${
+          isDark ? "text-white" : "text-navy"
+        }`}
+      >
+        <span className="font-display font-bold tracking-[0.06em]">SITE</span>
+        <span className="font-editorial font-normal italic tracking-[0.02em] text-[1.12em] normal-case pl-0.5">
+          Sense
+        </span>
+        <span className="inline-block h-1.5 w-1.5 rounded-full bg-cobalt ml-1 mb-[1px]" />
       </span>
     </div>
   );
 }
 
-export function BrandHeroTitle({ size = "lg" }: { size?: "lg" | "md" }) {
+export function BrandHeroTitle({
+  size = "lg",
+  variant = "dark",
+}: {
+  size?: "lg" | "md";
+  variant?: "light" | "dark";
+}) {
   const isLg = size === "lg";
+  const isDark = variant === "dark";
+
   return (
     <div className="select-none space-y-3">
-      <div className="inline-flex items-center gap-4">
-        <div className="rounded-xl bg-black/80 p-2 border border-white/10 shadow-2xl">
-          <img
-            src="/images/sitesense-logo.png"
-            alt="SiteSense"
-            className={`${isLg ? "h-14 sm:h-16" : "h-11"} w-auto object-contain mix-blend-lighten`}
-          />
-        </div>
-        <h1
-          className={`leading-none tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)] ${
-            isLg ? "text-5xl sm:text-7xl md:text-8xl" : "text-4xl sm:text-5xl"
+      <div className="inline-flex items-center gap-2.5">
+        <span className="h-[1px] w-7 bg-cobalt" />
+        <span
+          className={`text-[10px] font-semibold uppercase tracking-[0.22em] ${
+            isDark ? "text-zinc-300" : "text-navy-muted"
           }`}
         >
-          <span className="font-extrabold tracking-tighter">Site</span>
-          <span className="font-cursive font-bold text-amber-400 italic ml-1 pr-1">Sense</span>
-        </h1>
+          Multimodal Construction Intelligence
+        </span>
       </div>
-      <p
-        className={`font-serif-editorial italic text-amber-100/95 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)] ${
-          isLg ? "text-xl sm:text-2xl" : "text-base sm:text-lg"
+      <h1
+        className={`leading-[0.95] uppercase ${isDark ? "text-white" : "text-navy"} ${
+          isLg ? "text-5xl sm:text-7xl xl:text-[82px]" : "text-4xl sm:text-5xl"
         }`}
       >
-        Construction Progress, Risk &amp; Field Operations
-      </p>
+        <span className="block font-display font-bold tracking-[-0.01em]">
+          EVIDENCE TO
+        </span>
+        <span className="block mt-1">
+          <span className="font-editorial font-light tracking-[0.04em] mr-2.5 sm:mr-3.5 text-[1.03em]">
+            STRUCTURAL
+          </span>
+          <span className="font-display font-bold tracking-[-0.01em] text-cobalt">
+            CLARITY
+          </span>
+        </span>
+      </h1>
     </div>
   );
 }

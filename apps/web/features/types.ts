@@ -166,6 +166,7 @@ export interface DashboardSummary {
 export interface UsageSummary {
   date: string;
   total_requests: number;
+  daily_budget?: number;
   total_tokens: number;
   by_model: Array<{
     model_id: string;

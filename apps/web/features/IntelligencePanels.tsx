@@ -30,36 +30,45 @@ function PhotoCompareCard({ evidence }: { evidence: EvidenceItem | undefined }) 
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
+    let createdUrl: string | null = null;
     setUrl(null);
     if (evidence) {
       apiFetchBlobUrl(`/evidence/${evidence.id}/file`)
         .then((u) => {
-          if (active) setUrl(u);
+          if (active) {
+            createdUrl = u;
+            setUrl(u);
+          } else {
+            URL.revokeObjectURL(u);
+          }
         })
         .catch(() => {});
     }
     return () => {
       active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
   }, [evidence]);
 
   if (!evidence) {
     return (
-      <div className="h-52 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 flex items-center justify-center text-xs text-zinc-400">
+      <div className="h-56 rounded-xl border border-dashed border-[#CBD3E0] bg-canvas-soft arch-grid-bg flex items-center justify-center text-xs text-navy-muted">
         Select a site photograph
       </div>
     );
   }
   return (
-    <div className="border border-zinc-200 rounded-lg overflow-hidden bg-zinc-950">
+    <div className="border border-obsidian-border rounded-xl overflow-hidden bg-obsidian">
       {url ? (
-        <img src={url} alt={evidence.filename} className="h-52 w-full object-contain" />
+        <img src={url} alt={evidence.filename} className="h-56 w-full object-contain" />
       ) : (
-        <div className="h-52 flex items-center justify-center text-xs text-zinc-400">Loading image...</div>
+        <div className="h-56 flex items-center justify-center text-xs font-mono text-zinc-400">
+          Loading image...
+        </div>
       )}
-      <div className="bg-white px-3 py-2 border-t border-zinc-200 text-[11px] flex justify-between">
-        <span className="font-medium text-zinc-800 truncate">{evidence.filename}</span>
-        <span className="font-mono text-zinc-500">
+      <div className="bg-obsidian-card px-3.5 py-2.5 border-t border-obsidian-border text-[11px] flex justify-between gap-2">
+        <span className="font-medium text-white truncate">{evidence.filename}</span>
+        <span className="font-mono text-zinc-400 shrink-0">
           {new Date(evidence.capture_time || evidence.created_at).toLocaleDateString()}
         </span>
       </div>
@@ -85,7 +94,6 @@ export function ProgressPanel({
   const [importing, setImporting] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  // Side-by-side zone photo comparison
   const imageEvidence = evidence.filter((e) => e.evidence_type === "image");
   const [compareZone, setCompareZone] = useState<string>("all");
   const zoneImages = imageEvidence.filter((e) => compareZone === "all" || e.zone_id === compareZone);
@@ -132,25 +140,28 @@ export function ProgressPanel({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-zinc-200 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="arch-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900">Planned vs Observed Schedule</h2>
-          <p className="text-xs text-zinc-500">
+          <div className="arch-spec-label mb-0.5">Deterministic Schedule</div>
+          <h2 className="font-display font-bold text-2xl uppercase tracking-wide text-navy">
+            Planned vs Observed Schedule
+          </h2>
+          <p className="text-xs text-navy-muted mt-0.5">
             Track planned finish dates, predecessor dependencies, and variance days. Only authorized reviewers may mark{" "}
-            <span className="font-mono">completed_confirmed</span>.
+            <span className="font-mono text-navy">completed_confirmed</span>.
           </p>
         </div>
-        <form onSubmit={handleImport} className="flex items-center gap-2">
+        <form onSubmit={handleImport} className="flex flex-wrap items-center gap-2">
           <input
             type="file"
             accept=".csv"
             onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
-            className="text-xs max-w-[210px]"
+            className="text-xs text-navy-muted file:mr-2.5 file:py-1.5 file:px-3 file:rounded-full file:border file:border-canvas-line file:bg-canvas-soft file:text-[11px] file:font-semibold file:text-navy hover:file:bg-canvas-mist max-w-[230px]"
           />
           <button
             type="submit"
             disabled={!csvFile || importing}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-zinc-900 text-white text-xs font-medium rounded-lg disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full arch-btn-obsidian text-[11px] uppercase tracking-[0.08em]"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             {importing ? "Importing..." : "Import CSV"}
@@ -158,42 +169,46 @@ export function ProgressPanel({
         </form>
       </div>
 
-      {msg && <div className="p-3 rounded-lg bg-zinc-100 border border-zinc-200 text-xs text-zinc-800">{msg}</div>}
+      {msg && (
+        <div className="p-3.5 rounded-xl bg-cobalt-soft border border-cobalt-border text-xs text-navy font-medium">
+          {msg}
+        </div>
+      )}
 
-      <div className="bg-white border border-zinc-200 rounded-xl overflow-x-auto">
+      <div className="arch-card overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600">
+          <thead className="bg-canvas-soft border-b border-canvas-line">
             <tr>
-              <th className="px-4 py-3 font-semibold">Code</th>
-              <th className="px-4 py-3 font-semibold">Milestone</th>
-              <th className="px-4 py-3 font-semibold">Zone</th>
-              <th className="px-4 py-3 font-semibold">Planned Finish</th>
-              <th className="px-4 py-3 font-semibold">Predecessors</th>
-              <th className="px-4 py-3 font-semibold">Human Status</th>
-              <th className="px-4 py-3 font-semibold">Variance</th>
+              <th className="px-4 py-3.5 arch-spec-label">Code</th>
+              <th className="px-4 py-3.5 arch-spec-label">Milestone</th>
+              <th className="px-4 py-3.5 arch-spec-label">Zone</th>
+              <th className="px-4 py-3.5 arch-spec-label">Planned Finish</th>
+              <th className="px-4 py-3.5 arch-spec-label">Predecessors</th>
+              <th className="px-4 py-3.5 arch-spec-label">Human Status</th>
+              <th className="px-4 py-3.5 arch-spec-label">Variance</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100">
+          <tbody className="divide-y divide-canvas-line">
             {milestones.map((m) => (
-              <tr key={m.id} className="hover:bg-zinc-50/70">
-                <td className="px-4 py-3 font-mono font-semibold text-zinc-900">{m.task_code}</td>
-                <td className="px-4 py-3 text-zinc-900 font-medium">{m.name}</td>
-                <td className="px-4 py-3 text-zinc-600">{m.zone_name || "-"}</td>
-                <td className="px-4 py-3 font-mono text-zinc-600">{m.planned_finish || "-"}</td>
-                <td className="px-4 py-3 font-mono text-zinc-500">{m.predecessor_codes.join(", ") || "-"}</td>
-                <td className="px-4 py-3">
+              <tr key={m.id} className="hover:bg-canvas-soft/60 transition">
+                <td className="px-4 py-3.5 font-mono font-semibold text-cobalt">{m.task_code}</td>
+                <td className="px-4 py-3.5 text-navy font-semibold">{m.name}</td>
+                <td className="px-4 py-3.5 text-navy-muted">{m.zone_name || "-"}</td>
+                <td className="px-4 py-3.5 font-mono text-navy-muted">{m.planned_finish || "-"}</td>
+                <td className="px-4 py-3.5 font-mono text-navy-muted">{m.predecessor_codes.join(", ") || "-"}</td>
+                <td className="px-4 py-3.5">
                   <select
                     disabled={updatingId === m.id}
                     value={m.status}
                     onChange={(e) => handleStatusChange(m.id, e.target.value)}
-                    className={`px-2 py-1 rounded-md border text-[11px] font-medium bg-white ${
+                    className={`px-2.5 py-1 rounded-full border text-[11px] font-mono font-medium focus:outline-none focus:ring-2 focus:ring-cobalt/20 ${
                       m.status === "completed_confirmed"
-                        ? "border-emerald-300 text-emerald-800 bg-emerald-50/50"
+                        ? "border-emerald-300 text-emerald-800 bg-emerald-50"
                         : m.status === "delayed"
-                        ? "border-red-300 text-red-700 bg-red-50/50"
+                        ? "border-rose-300 text-rose-800 bg-rose-50"
                         : m.status === "at_risk"
-                        ? "border-amber-300 text-amber-800 bg-amber-50/50"
-                        : "border-zinc-300 text-zinc-700"
+                        ? "border-amber-300 text-amber-800 bg-amber-50"
+                        : "border-[#CBD3E0] text-navy bg-white"
                     }`}
                   >
                     <option value="not_started">not_started</option>
@@ -204,14 +219,14 @@ export function ProgressPanel({
                     <option value="completed_confirmed">completed_confirmed</option>
                   </select>
                 </td>
-                <td className="px-4 py-3 font-mono">
+                <td className="px-4 py-3.5 font-mono">
                   {m.finish_variance_days !== null ? (
-                    <span className={m.finish_variance_days > 0 ? "text-red-600 font-semibold" : "text-emerald-700"}>
+                    <span className={m.finish_variance_days > 0 ? "text-rose-700 font-bold" : "text-emerald-700 font-semibold"}>
                       {m.finish_variance_days > 0 ? `+${m.finish_variance_days}d` : `${m.finish_variance_days}d`}
                       {m.variance_is_estimate ? "*" : ""}
                     </span>
                   ) : (
-                    "-"
+                    <span className="text-navy-muted">-</span>
                   )}
                 </td>
               </tr>
@@ -221,20 +236,21 @@ export function ProgressPanel({
       </div>
 
       {/* Visual Progress Comparison (Side-by-Side) */}
-      <div className="bg-white border border-zinc-200 rounded-xl p-5 space-y-4">
+      <div className="arch-card p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900 flex items-center gap-1.5">
-              <ImageIcon className="h-4 w-4 text-amber-600" /> Visual Progress Comparison (Before / Latest)
+            <div className="arch-spec-label mb-0.5">Zone Verification</div>
+            <h3 className="font-display font-bold text-xl uppercase tracking-wide text-navy flex items-center gap-2">
+              <ImageIcon className="h-4 w-4 text-cobalt" /> Visual Progress Comparison (Before / Latest)
             </h3>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-navy-muted mt-0.5">
               Compare matching zone photographs side by side. Uncalibrated photos are never converted into exact completion percentages.
             </p>
           </div>
           <select
             value={compareZone}
             onChange={(e) => setCompareZone(e.target.value)}
-            className="px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs bg-white"
+            className="px-3 py-2 arch-input text-xs font-medium"
           >
             <option value="all">All Zones ({imageEvidence.length} photos)</option>
             {zones.map((z) => (
@@ -245,12 +261,12 @@ export function ProgressPanel({
           </select>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-2.5">
             <select
               value={beforeId}
               onChange={(e) => setBeforeId(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs bg-white"
+              className="w-full px-3 py-2 arch-input text-xs"
             >
               <option value="">Baseline / Earlier Photo...</option>
               {zoneImages.map((img) => (
@@ -261,11 +277,11 @@ export function ProgressPanel({
             </select>
             <PhotoCompareCard evidence={zoneImages.find((e) => e.id === beforeId)} />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <select
               value={afterId}
               onChange={(e) => setAfterId(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs bg-white"
+              className="w-full px-3 py-2 arch-input text-xs"
             >
               <option value="">Latest Photo...</option>
               {zoneImages.map((img) => (
@@ -297,7 +313,6 @@ export function MaterialsPanel({
   const [ref, setRef] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Add BOQ material item
   const [newCode, setNewCode] = useState("");
   const [newName, setNewName] = useState("");
   const [newUnit, setNewUnit] = useState("bags");
@@ -344,20 +359,23 @@ export function MaterialsPanel({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white border border-zinc-200 rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-zinc-900 mb-1">Record Stock Movement</h2>
-          <p className="text-xs text-zinc-500 mb-3">
-            <span className="font-mono">available = opening + received - issued</span>
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="arch-card p-5">
+          <div className="arch-spec-label mb-0.5">Ledger Entry</div>
+          <h2 className="font-display font-bold text-xl uppercase tracking-wide text-navy mb-1">
+            Record Stock Movement
+          </h2>
+          <p className="text-[11px] font-mono text-cobalt bg-cobalt-soft border border-cobalt-border px-2.5 py-1 rounded inline-block mb-4">
+            available = opening + received − issued
           </p>
-          <form onSubmit={recordTx} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+          <form onSubmit={recordTx} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-zinc-600 mb-1">Material</label>
+              <label className="arch-spec-label block mb-1">Material</label>
               <select
                 value={itemId || materials[0]?.id || ""}
                 onChange={(e) => setItemId(e.target.value)}
-                className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg text-xs bg-white"
+                className="w-full px-2.5 py-2 arch-input text-xs"
               >
                 {materials.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -367,11 +385,11 @@ export function MaterialsPanel({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-zinc-600 mb-1">Type</label>
+              <label className="arch-spec-label block mb-1">Type</label>
               <select
                 value={txType}
                 onChange={(e) => setTxType(e.target.value as "received" | "issued")}
-                className="w-full px-2.5 py-2 border border-zinc-300 rounded-lg text-xs bg-white"
+                className="w-full px-2.5 py-2 arch-input text-xs"
               >
                 <option value="received">Received</option>
                 <option value="issued">Issued</option>
@@ -385,12 +403,12 @@ export function MaterialsPanel({
                 required
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
-                className="w-20 px-2 py-2 border border-zinc-300 rounded-lg text-xs font-mono"
+                className="w-20 px-2.5 py-2 arch-input text-xs font-mono"
               />
               <button
                 type="submit"
                 disabled={saving || materials.length === 0}
-                className="px-3 py-2 bg-zinc-900 text-white text-xs font-medium rounded-lg disabled:opacity-50"
+                className="px-3.5 py-2 rounded-lg arch-btn-obsidian text-[11px] uppercase tracking-wider"
               >
                 Save
               </button>
@@ -398,27 +416,30 @@ export function MaterialsPanel({
           </form>
         </div>
 
-        <div className="bg-white border border-zinc-200 rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-zinc-900 mb-1">Add BOQ Material Item</h2>
-          <p className="text-xs text-zinc-500 mb-3">Register a new material line item for tracking.</p>
-          <form onSubmit={addMaterial} className="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+        <div className="arch-card p-5">
+          <div className="arch-spec-label mb-0.5">Bill of Quantities</div>
+          <h2 className="font-display font-bold text-xl uppercase tracking-wide text-navy mb-1">
+            Add BOQ Material Item
+          </h2>
+          <p className="text-xs text-navy-muted mb-4">Register a new material line item for deterministic stock tracking.</p>
+          <form onSubmit={addMaterial} className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
             <input
               value={newCode}
               onChange={(e) => setNewCode(e.target.value)}
               placeholder="MAT-06"
-              className="px-2.5 py-2 border border-zinc-300 rounded-lg text-xs font-mono"
+              className="px-2.5 py-2 arch-input text-xs font-mono uppercase"
             />
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Waterproofing Membrane"
-              className="sm:col-span-2 px-2.5 py-2 border border-zinc-300 rounded-lg text-xs"
+              className="sm:col-span-2 px-2.5 py-2 arch-input text-xs"
             />
             <input
               value={newUnit}
               onChange={(e) => setNewUnit(e.target.value)}
               placeholder="sqm"
-              className="px-2.5 py-2 border border-zinc-300 rounded-lg text-xs"
+              className="px-2.5 py-2 arch-input text-xs"
             />
             <div className="flex gap-1.5">
               <input
@@ -426,9 +447,13 @@ export function MaterialsPanel({
                 min="1"
                 value={newPlanned}
                 onChange={(e) => setNewPlanned(e.target.value)}
-                className="w-16 px-2 py-2 border border-zinc-300 rounded-lg text-xs font-mono"
+                className="w-16 px-2 py-2 arch-input text-xs font-mono"
               />
-              <button type="submit" className="px-2.5 py-2 bg-zinc-900 text-white text-xs rounded-lg">
+              <button
+                type="submit"
+                className="px-3 py-2 rounded-lg arch-btn-cobalt flex items-center justify-center"
+                title="Add Material"
+              >
                 <Plus className="h-4 w-4" />
               </button>
             </div>
@@ -436,53 +461,58 @@ export function MaterialsPanel({
         </div>
       </div>
 
-      <div className="bg-white border border-zinc-200 rounded-xl overflow-x-auto">
+      <div className="arch-card overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-600">
+          <thead className="bg-canvas-soft border-b border-canvas-line">
             <tr>
-              <th className="px-4 py-3 font-semibold">Code</th>
-              <th className="px-4 py-3 font-semibold">Material</th>
-              <th className="px-4 py-3 font-semibold">Planned</th>
-              <th className="px-4 py-3 font-semibold">Available</th>
-              <th className="px-4 py-3 font-semibold">Coverage</th>
-              <th className="px-4 py-3 font-semibold">Shortage</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
+              <th className="px-4 py-3.5 arch-spec-label">Code</th>
+              <th className="px-4 py-3.5 arch-spec-label">Material</th>
+              <th className="px-4 py-3.5 arch-spec-label">Planned</th>
+              <th className="px-4 py-3.5 arch-spec-label">Available</th>
+              <th className="px-4 py-3.5 arch-spec-label">Coverage</th>
+              <th className="px-4 py-3.5 arch-spec-label">Shortage</th>
+              <th className="px-4 py-3.5 arch-spec-label">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100">
+          <tbody className="divide-y divide-canvas-line">
             {materials.map((m) => {
-              const pct = m.planned_quantity > 0 ? Math.min(100, Math.round((m.available_stock / m.planned_quantity) * 100)) : 100;
+              const pct =
+                m.planned_quantity > 0 ? Math.min(100, Math.round((m.available_stock / m.planned_quantity) * 100)) : 100;
               return (
-                <tr key={m.id}>
-                  <td className="px-4 py-3 font-mono font-semibold">{m.item_code}</td>
-                  <td className="px-4 py-3 font-medium text-zinc-900">{m.name}</td>
-                  <td className="px-4 py-3 font-mono">
+                <tr key={m.id} className="hover:bg-canvas-soft/60 transition">
+                  <td className="px-4 py-3.5 font-mono font-semibold text-cobalt">{m.item_code}</td>
+                  <td className="px-4 py-3.5 font-semibold text-navy">{m.name}</td>
+                  <td className="px-4 py-3.5 font-mono text-navy-muted">
                     {m.planned_quantity} {m.unit}
                   </td>
-                  <td className="px-4 py-3 font-mono font-semibold">
+                  <td className="px-4 py-3.5 font-mono font-bold text-navy">
                     {m.available_stock} {m.unit}
                   </td>
-                  <td className="px-4 py-3 w-36">
-                    <div className="h-2 bg-zinc-100 rounded-full overflow-hidden">
+                  <td className="px-4 py-3.5 w-36">
+                    <div className="h-1.5 bg-canvas-mist rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
-                          m.status === "shortage" ? "bg-red-500" : m.status === "low_stock" ? "bg-amber-500" : "bg-emerald-500"
+                          m.status === "shortage"
+                            ? "bg-rose-600"
+                            : m.status === "low_stock"
+                            ? "bg-amber-500"
+                            : "bg-emerald-600"
                         }`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
                   </td>
-                  <td className="px-4 py-3 font-mono font-semibold text-red-600">
+                  <td className="px-4 py-3.5 font-mono font-bold text-rose-700">
                     {m.shortage_quantity > 0 ? `${m.shortage_quantity} ${m.unit}` : "-"}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3.5">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider ${
                         m.status === "shortage"
-                          ? "bg-red-50 text-red-700"
+                          ? "bg-rose-50 text-rose-800 border border-rose-200"
                           : m.status === "low_stock"
-                          ? "bg-amber-50 text-amber-800"
-                          : "bg-emerald-50 text-emerald-700"
+                          ? "bg-amber-50 text-amber-800 border border-amber-200"
+                          : "bg-emerald-50 text-emerald-800 border border-emerald-200"
                       }`}
                     >
                       {m.status}
@@ -511,7 +541,14 @@ export function KnowledgePanel({
 }) {
   const [query, setQuery] = useState("");
   const [passages, setPassages] = useState<
-    Array<{ chunk_id: string; document_name: string; revision: string; content: string; score: number; metadata: Record<string, unknown> }>
+    Array<{
+      chunk_id: string;
+      document_name: string;
+      revision: string;
+      content: string;
+      score: number;
+      metadata: Record<string, unknown>;
+    }>
   >([]);
   const [searched, setSearched] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -553,7 +590,9 @@ export function KnowledgePanel({
       });
       await apiFetch(`/documents/${doc.id}/index`, { method: "POST" });
       setDocFile(null);
-      setMsg(`Uploaded and locally embedded "${doc.filename}" (${doc.revision}). Click Approve Revision to mark it active.`);
+      setMsg(
+        `Uploaded and embedded "${doc.filename}" (${doc.revision}). Click Approve Revision to mark it active.`
+      );
       await onRefresh();
     } finally {
       setUploading(false);
@@ -570,68 +609,87 @@ export function KnowledgePanel({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-zinc-200 rounded-lg p-5">
-        <h2 className="text-base font-semibold text-zinc-900 mb-1">Project Knowledge Base</h2>
-        <p className="text-xs text-zinc-500 mb-4">
-          Search approved project specifications, drawings, and BOQ schedules with page and row citations.
+      {/* ARCHII-Inspired Prominent Search Bar */}
+      <div className="arch-card p-6">
+        <div className="arch-spec-label mb-0.5">Hybrid Retrieval · gemini-embedding-001</div>
+        <h2 className="font-display font-bold text-2xl uppercase tracking-wide text-navy mb-1">
+          Project Knowledge Base
+        </h2>
+        <p className="text-xs text-navy-muted mb-5">
+          Search approved project specifications, drawings, and BOQ schedules with exact page and row citations.
         </p>
-        <form onSubmit={handleSearch} className="flex gap-2">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search specifications (e.g. mortar mix ratio, rebar safety caps, AAC blockwork)..."
-            className="flex-1 px-3 py-2 border border-zinc-300 rounded-lg text-sm"
-          />
+
+        <form
+          onSubmit={handleSearch}
+          className="bg-white border border-canvas-line rounded-xl shadow-card flex flex-col sm:flex-row overflow-hidden"
+        >
+          <div className="flex-1 flex items-center gap-3 px-4 py-3">
+            <Search className="h-4 w-4 text-cobalt shrink-0" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search specifications (e.g. mortar mix ratio, rebar safety caps, AAC blockwork)..."
+              className="w-full text-sm text-navy placeholder:text-[#7D8AA0] bg-transparent focus:outline-none"
+            />
+          </div>
           <button
             type="submit"
             disabled={searching}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-zinc-900 text-white text-xs font-medium rounded-lg"
+            className="arch-btn-cobalt px-7 py-3 text-xs uppercase tracking-[0.12em] shrink-0"
           >
-            <Search className="h-3.5 w-3.5" />
             {searching ? "Searching..." : "Search"}
           </button>
         </form>
 
         {searched && passages.length === 0 && !searching && (
-          <div className="mt-4 p-4 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-600">
+          <div className="mt-4 p-4 rounded-xl bg-canvas-soft border border-canvas-line text-xs text-navy-muted">
             Not found in the uploaded project documents. Upload and index a PDF/CSV/XLSX specification below first.
           </div>
         )}
 
         {passages.length > 0 && (
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-5 space-y-3">
             {passages.map((p) => (
-              <div key={p.chunk_id} className="p-3.5 rounded-lg bg-zinc-50 border border-zinc-200 text-xs">
-                <div className="flex justify-between font-semibold text-zinc-900 mb-1">
+              <div key={p.chunk_id} className="p-4 rounded-xl bg-canvas-soft/80 border border-canvas-line text-xs">
+                <div className="flex flex-wrap justify-between gap-2 font-semibold text-navy mb-1.5">
                   <span>
-                    {p.document_name} ({p.revision})
-                    {p.metadata?.page_number ? ` • Page ${String(p.metadata.page_number)}` : ""}
-                    {p.metadata?.sheet_name ? ` • ${String(p.metadata.sheet_name)}` : ""}
-                    {p.metadata?.row_number ? ` • Row ${String(p.metadata.row_number)}` : ""}
+                    {p.document_name} <span className="font-mono text-navy-muted">({p.revision})</span>
+                    {p.metadata?.page_number ? ` · Page ${String(p.metadata.page_number)}` : ""}
+                    {p.metadata?.sheet_name ? ` · ${String(p.metadata.sheet_name)}` : ""}
+                    {p.metadata?.row_number ? ` · Row ${String(p.metadata.row_number)}` : ""}
                   </span>
-                  <span className="font-mono text-amber-700">score {p.score}</span>
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-cobalt-soft border border-cobalt-border text-cobalt">
+                    score {p.score}
+                  </span>
                 </div>
-                <p className="text-zinc-700 leading-relaxed">{p.content}</p>
+                <p className="text-navy-muted leading-relaxed">{p.content}</p>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      <div className="bg-white border border-zinc-200 rounded-xl p-5 space-y-4">
-        <h3 className="text-sm font-semibold text-zinc-900">Reference Documents & Revision Governance</h3>
-        {msg && <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">{msg}</div>}
-        <form onSubmit={handleUploadDoc} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+      <div className="arch-card p-6 space-y-5">
+        <div>
+          <div className="arch-spec-label mb-0.5">Document Control</div>
+          <h3 className="font-display font-bold text-xl uppercase tracking-wide text-navy">
+            Reference Documents &amp; Revision Governance
+          </h3>
+        </div>
+        {msg && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">{msg}</div>
+        )}
+        <form onSubmit={handleUploadDoc} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
           <input
             type="file"
             accept=".pdf,.csv,.xlsx,.docx"
             onChange={(e) => setDocFile(e.target.files?.[0] || null)}
-            className="text-xs sm:col-span-2"
+            className="text-xs text-navy-muted file:mr-2.5 file:py-1.5 file:px-3 file:rounded-full file:border file:border-canvas-line file:bg-canvas-soft file:text-[11px] file:font-semibold file:text-navy sm:col-span-2"
           />
           <select
             value={zoneId}
             onChange={(e) => setZoneId(e.target.value)}
-            className="px-2.5 py-2 border border-zinc-300 rounded-lg text-xs bg-white"
+            className="px-3 py-2 arch-input text-xs"
           >
             <option value="">All Zones</option>
             {zones.map((z) => (
@@ -644,27 +702,31 @@ export function KnowledgePanel({
             value={revision}
             onChange={(e) => setRevision(e.target.value)}
             placeholder="Rev 2"
-            className="px-2.5 py-2 border border-zinc-300 rounded-lg text-xs font-mono"
+            className="px-3 py-2 arch-input text-xs font-mono"
           />
           <button
             type="submit"
             disabled={!docFile || uploading}
-            className="inline-flex items-center justify-center gap-1 px-3 py-2 bg-zinc-900 text-white text-xs font-medium rounded-lg disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full arch-btn-obsidian text-[11px] uppercase tracking-[0.08em]"
           >
             <Upload className="h-3.5 w-3.5" /> {uploading ? "Indexing..." : "Upload & Index"}
           </button>
         </form>
 
-        <div className="divide-y divide-zinc-100 text-xs">
+        <div className="divide-y divide-canvas-line text-xs border-t border-canvas-line">
           {documents.map((d) => (
-            <div key={d.id} className="py-3 flex items-center justify-between gap-3">
+            <div key={d.id} className="py-3.5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="font-medium text-zinc-900">
-                  {d.filename} <span className="font-mono text-zinc-500">({d.revision})</span>
+                <div className="font-semibold text-navy">
+                  {d.filename} <span className="font-mono text-navy-muted">({d.revision})</span>
                 </div>
-                <div className="text-zinc-500">
-                  {d.document_type} • {d.chunks_count} embedded chunks •{" "}
-                  <span className={d.approval_status === "superseded" ? "text-amber-700 font-medium" : "text-emerald-700 font-medium"}>
+                <div className="text-navy-muted font-mono text-[11px] mt-0.5">
+                  {d.document_type} · {d.chunks_count} embedded chunks ·{" "}
+                  <span
+                    className={
+                      d.approval_status === "superseded" ? "text-amber-700 font-semibold" : "text-emerald-700 font-semibold"
+                    }
+                  >
                     {d.approval_status}
                   </span>
                 </div>
@@ -672,7 +734,7 @@ export function KnowledgePanel({
               {d.approval_status === "pending_confirmation" && (
                 <button
                   onClick={() => handleApprove(d.id)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
+                  className="px-4 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold uppercase tracking-[0.08em] transition"
                 >
                   Approve Revision
                 </button>
@@ -719,47 +781,51 @@ export function ReportsPanel({
     a.href = url;
     a.download = `${filename.replace(/\s+/g, "_")}.pdf`;
     a.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-zinc-200 rounded-lg p-5">
-        <h2 className="text-base font-semibold text-zinc-900 mb-1">Evidence-Linked PDF Reports</h2>
-        <p className="text-xs text-zinc-500 mb-4">
+    <div className="space-y-5">
+      <div className="arch-card p-6">
+        <div className="arch-spec-label mb-0.5">Executive Deliverables · ReportLab</div>
+        <h2 className="font-display font-bold text-2xl uppercase tracking-wide text-navy mb-1">
+          Evidence-Linked PDF Reports
+        </h2>
+        <p className="text-xs text-navy-muted mb-5">
           Compile confirmed site findings, schedule variance, BOQ stock, and site diary entries into a formal PDF deliverable.
         </p>
-        <form onSubmit={handleGenerate} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] font-medium text-zinc-600 mb-1">Report Title</label>
+        <form onSubmit={handleGenerate} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div className="sm:col-span-5">
+            <label className="arch-spec-label block mb-1.5">Report Title</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs"
+              className="w-full px-3.5 py-2.5 arch-input text-xs"
             />
           </div>
-          <div>
-            <label className="block text-[11px] font-medium text-zinc-600 mb-1">Period Start</label>
+          <div className="sm:col-span-2">
+            <label className="arch-spec-label block mb-1.5">Period Start</label>
             <input
               type="date"
               value={start}
               onChange={(e) => setStart(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono"
+              className="w-full px-3 py-2.5 arch-input text-xs font-mono"
             />
           </div>
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <label className="block text-[11px] font-medium text-zinc-600 mb-1">Period End</label>
-              <input
-                type="date"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono"
-              />
-            </div>
+          <div className="sm:col-span-2">
+            <label className="arch-spec-label block mb-1.5">Period End</label>
+            <input
+              type="date"
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              className="w-full px-3 py-2.5 arch-input text-xs font-mono"
+            />
+          </div>
+          <div className="sm:col-span-3">
             <button
               type="submit"
               disabled={generating}
-              className="self-end px-4 py-2 bg-zinc-900 text-white text-xs font-medium rounded-lg disabled:opacity-50"
+              className="w-full px-5 py-2.5 rounded-full arch-btn-cobalt text-[11px] uppercase tracking-[0.1em]"
             >
               {generating ? "Generating..." : "Generate PDF"}
             </button>
@@ -767,24 +833,29 @@ export function ReportsPanel({
         </form>
       </div>
 
-      <div className="bg-white border border-zinc-200 rounded-xl divide-y divide-zinc-100">
+      <div className="arch-card divide-y divide-canvas-line overflow-hidden">
         {reports.length === 0 ? (
-          <div className="p-8 text-center text-sm text-zinc-500">No reports generated yet.</div>
+          <div className="p-10 text-center text-xs text-navy-muted arch-grid-bg">No reports generated yet.</div>
         ) : (
-          reports.map((r) => (
-            <div key={r.id} className="p-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <FileText className="h-5 w-5 text-amber-600" />
+          reports.map((r, i) => (
+            <div key={r.id} className="p-5 flex flex-wrap items-center justify-between gap-4 hover:bg-canvas-soft/60 transition">
+              <div className="flex items-center gap-4">
+                <span className="font-editorial text-2xl text-navy-muted w-7">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div className="h-10 w-10 rounded-xl bg-cobalt-soft border border-cobalt-border flex items-center justify-center shrink-0">
+                  <FileText className="h-5 w-5 text-cobalt" />
+                </div>
                 <div>
-                  <div className="text-sm font-semibold text-zinc-900">{r.title}</div>
-                  <div className="text-xs text-zinc-500 font-mono">
-                    {r.period_start} → {r.period_end} • {new Date(r.created_at).toLocaleString()}
+                  <div className="text-sm font-bold text-navy">{r.title}</div>
+                  <div className="text-[11px] text-navy-muted font-mono mt-0.5">
+                    {r.period_start} → {r.period_end} · {new Date(r.created_at).toLocaleString()}
                   </div>
                 </div>
               </div>
               <button
                 onClick={() => handleDownload(r.id, r.title)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-medium rounded-lg"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full arch-btn-obsidian text-[11px] uppercase tracking-[0.08em]"
               >
                 <Download className="h-3.5 w-3.5" /> Download PDF
               </button>
@@ -809,108 +880,138 @@ export function AgentActivityPanel({
   usage: UsageSummary | null;
   onSelectRun: (runId: string) => void;
 }) {
+  const dailyBudget = usage?.daily_budget || 150;
+  const quotaPct = usage ? Math.min(100, Math.round((usage.total_requests / dailyBudget) * 100)) : 0;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {usage && (
-        <div className="bg-white border border-zinc-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-700">
-              <Cpu className="h-4 w-4" />
+        <div className="bg-obsidian text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-obsidian-border">
+          <div className="flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-cobalt/20 border border-cobalt/40 flex items-center justify-center text-cobalt-border shrink-0">
+              <Cpu className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs font-semibold text-zinc-900">
+              <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-zinc-400">
                 Daily Processing Quota ({usage.date})
               </div>
-              <div className="text-xs text-zinc-500">
-                <span className="font-mono font-semibold text-zinc-800">{usage.total_requests}</span> / 150 requests today •{" "}
-                <span className="font-mono">{usage.total_tokens}</span> tokens
+              <div className="text-sm mt-0.5 font-mono">
+                <strong className="text-white">{usage.total_requests}</strong>{" "}
+                <span className="text-zinc-400">/ {dailyBudget} requests ·</span>{" "}
+                <span className="text-cobalt-border">{usage.total_tokens} tokens</span>
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {usage.by_model.map((m, idx) => (
-              <span key={idx} className="text-[11px] font-mono px-2 py-1 rounded bg-zinc-100 text-zinc-700">
-                {m.requests} req
-              </span>
-            ))}
+          <div className="flex flex-col sm:items-end gap-2 min-w-[160px]">
+            <div className="w-full h-1.5 bg-obsidian-elevated rounded-full overflow-hidden">
+              <div className="h-full bg-cobalt rounded-full transition-all" style={{ width: `${quotaPct}%` }} />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {usage.by_model.map((m, idx) => (
+                <span
+                  key={idx}
+                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-obsidian-elevated border border-obsidian-border text-zinc-300"
+                >
+                  {m.requests} req
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="bg-white border border-zinc-200 rounded-lg p-4 space-y-2">
-          <h2 className="text-sm font-semibold text-zinc-900 mb-2 flex items-center gap-1.5">
-            <Activity className="h-4 w-4 text-amber-600" /> Analysis Runs ({runs.length})
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="arch-card p-5 space-y-2.5">
+          <div className="arch-spec-label mb-0.5">LangGraph Supervisor</div>
+          <h2 className="font-display font-bold text-xl uppercase tracking-wide text-navy mb-2 flex items-center gap-2">
+            <Activity className="h-4 w-4 text-cobalt" /> Analysis Runs ({runs.length})
           </h2>
           {runs.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-4">
-              No analysis runs yet. Select evidence in the Evidence Center and click <strong>Run Analysis</strong>.
+            <p className="text-xs text-navy-muted py-4">
+              No analysis runs yet. Select evidence in the Evidence Center and click{" "}
+              <strong className="text-navy">Run Analysis</strong>.
             </p>
           ) : (
             runs.map((r) => (
               <button
                 key={r.id}
                 onClick={() => onSelectRun(r.id)}
-                className={`w-full text-left p-3 rounded-lg border transition ${
+                className={`w-full text-left p-3.5 rounded-xl border transition ${
                   selectedRunId === r.id
-                    ? "border-amber-500 bg-amber-50/40"
-                    : "border-zinc-200 hover:border-zinc-400 bg-white"
+                    ? "border-cobalt bg-cobalt-soft/50 ring-1 ring-cobalt/25"
+                    : "border-canvas-line hover:border-navy/30 bg-white"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-zinc-900">{r.workflow_type}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-navy">{r.workflow_type}</span>
                   <span
-                    className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
+                    className={`text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                       r.status === "waiting_for_review" || r.status === "completed"
-                        ? "bg-emerald-50 text-emerald-700"
+                        ? "bg-emerald-50 text-emerald-800"
                         : r.status === "rate_limited"
                         ? "bg-amber-50 text-amber-800"
                         : r.status === "failed"
-                        ? "bg-red-50 text-red-700"
-                        : "bg-sky-50 text-sky-700"
+                        ? "bg-rose-50 text-rose-800"
+                        : "bg-cobalt-soft text-cobalt"
                     }`}
                   >
                     {r.status}
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-zinc-500 mt-1">{new Date(r.created_at).toLocaleString()}</div>
-                {r.error_summary && <div className="text-[11px] text-red-600 mt-1 line-clamp-2">{r.error_summary}</div>}
+                <div className="text-[11px] font-mono text-navy-muted mt-1">
+                  {new Date(r.created_at).toLocaleString()}
+                </div>
+                {r.error_summary && (
+                  <div className="text-[11px] text-rose-700 mt-1 line-clamp-2">{r.error_summary}</div>
+                )}
               </button>
             ))
           )}
         </div>
 
-        <div className="lg:col-span-2 bg-white border border-zinc-200 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-zinc-900 mb-3">Execution Trace & Node Latencies</h3>
+        <div className="lg:col-span-2 arch-card p-6">
+          <div className="arch-spec-label mb-0.5">Telemetry &amp; Audit Trace</div>
+          <h3 className="font-display font-bold text-xl uppercase tracking-wide text-navy mb-4">
+            Execution Trace &amp; Node Latencies
+          </h3>
           {selectedRunSteps.length === 0 ? (
-            <p className="text-xs text-zinc-500">Select an agent run on the left to inspect its node steps, models, and timing.</p>
+            <p className="text-xs text-navy-muted py-6">
+              Select an analysis run on the left to inspect its node steps, models, and latency timing.
+            </p>
           ) : (
-            <div className="space-y-2.5">
-              {selectedRunSteps.map((s) => (
-                <div key={s.id} className="p-3 rounded-lg border border-zinc-200 bg-zinc-50 text-xs">
-                  <div className="flex items-center justify-between mb-1 gap-2">
-                    <span className="font-mono font-semibold text-zinc-900">{s.node_name}</span>
-                    <div className="flex items-center gap-2">
+            <div className="space-y-3">
+              {selectedRunSteps.map((s, i) => (
+                <div key={s.id} className="p-4 rounded-xl border border-canvas-line bg-canvas-soft/70 text-xs">
+                  <div className="flex flex-wrap items-center justify-between mb-1.5 gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-editorial text-lg leading-none text-navy-muted">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="font-mono font-bold text-navy">{s.node_name}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
                       {s.model_id && (
-                        <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white border border-zinc-200 text-zinc-700">
+                        <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white border border-canvas-line text-navy">
                           {s.model_id}
                         </span>
                       )}
-                      {s.duration_ms !== null && <span className="font-mono text-[11px] text-zinc-500">{s.duration_ms}ms</span>}
+                      {s.duration_ms !== null && (
+                        <span className="font-mono text-[11px] text-navy-muted">{s.duration_ms}ms</span>
+                      )}
                       <span
-                        className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider ${
                           s.status === "completed"
-                            ? "bg-emerald-50 text-emerald-700"
+                            ? "bg-emerald-50 text-emerald-800"
                             : s.status === "rate_limited"
                             ? "bg-amber-50 text-amber-800"
-                            : "bg-red-50 text-red-700"
+                            : "bg-rose-50 text-rose-800"
                         }`}
                       >
                         {s.status}
                       </span>
                     </div>
                   </div>
-                  {s.output_summary && <p className="text-zinc-700">{s.output_summary}</p>}
+                  {s.output_summary && <p className="text-navy-muted pl-7 leading-relaxed">{s.output_summary}</p>}
                 </div>
               ))}
             </div>
@@ -961,14 +1062,17 @@ export function SiteDiaryPanel({
   const filtered = observations.filter((o) => zoneFilter === "all" || o.zone_id === zoneFilter);
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-zinc-200 rounded-xl p-5">
-        <h2 className="text-sm font-semibold text-zinc-900 mb-3">Log Site Diary Observation</h2>
-        <form onSubmit={handleAddEntry} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+    <div className="space-y-5">
+      <div className="arch-card p-6">
+        <div className="arch-spec-label mb-0.5">Field Log</div>
+        <h2 className="font-display font-bold text-2xl uppercase tracking-wide text-navy mb-4">
+          Log Site Diary Observation
+        </h2>
+        <form onSubmit={handleAddEntry} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
           <select
             value={entryZone}
             onChange={(e) => setEntryZone(e.target.value)}
-            className="px-2.5 py-2 border border-zinc-300 rounded-lg text-xs bg-white"
+            className="px-3 py-2.5 arch-input text-xs"
           >
             <option value="">General Site</option>
             {zones.map((z) => (
@@ -980,7 +1084,7 @@ export function SiteDiaryPanel({
           <select
             value={entryType}
             onChange={(e) => setEntryType(e.target.value)}
-            className="px-2.5 py-2 border border-zinc-300 rounded-lg text-xs bg-white"
+            className="px-3 py-2.5 arch-input text-xs"
           >
             <option value="work_activity">Work Activity</option>
             <option value="visible_material">Material Delivery</option>
@@ -992,28 +1096,33 @@ export function SiteDiaryPanel({
             value={desc}
             onChange={(e) => setDesc(e.target.value)}
             placeholder="Record confirmed site engineer observation..."
-            className="sm:col-span-2 px-3 py-2 border border-zinc-300 rounded-lg text-xs"
+            className="sm:col-span-2 px-3.5 py-2.5 arch-input text-xs"
           />
           <button
             type="submit"
             disabled={saving || desc.trim().length < 5}
-            className="px-4 py-2 bg-zinc-900 text-white text-xs font-medium rounded-lg disabled:opacity-50"
+            className="px-5 py-2.5 rounded-full arch-btn-obsidian text-[11px] uppercase tracking-[0.1em]"
           >
             {saving ? "Saving..." : "Log Entry"}
           </button>
         </form>
       </div>
 
-      <div className="bg-white border border-zinc-200 rounded-xl p-5">
-        <div className="flex items-center justify-between mb-4">
+      <div className="arch-card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-canvas-line">
           <div>
-            <h2 className="text-base font-semibold text-zinc-900">Site Diary Timeline ({filtered.length})</h2>
-            <p className="text-xs text-zinc-500">Chronological zone-linked observations and AI/human review status.</p>
+            <div className="arch-spec-label mb-0.5">Chronological Record</div>
+            <h2 className="font-display font-bold text-2xl uppercase tracking-wide text-navy">
+              Site Diary Timeline ({filtered.length})
+            </h2>
+            <p className="text-xs text-navy-muted mt-0.5">
+              Zone-linked observations with AI/human review governance status.
+            </p>
           </div>
           <select
             value={zoneFilter}
             onChange={(e) => setZoneFilter(e.target.value)}
-            className="px-2.5 py-1.5 border border-zinc-300 rounded-lg text-xs bg-white"
+            className="px-3 py-2 arch-input text-xs font-medium"
           >
             <option value="all">All Zones</option>
             {zones.map((z) => (
@@ -1025,37 +1134,49 @@ export function SiteDiaryPanel({
         </div>
 
         {filtered.length === 0 ? (
-          <p className="text-sm text-zinc-500 py-6 text-center">No site diary entries yet.</p>
+          <p className="text-xs text-navy-muted py-10 text-center arch-grid-bg rounded-xl border border-dashed border-canvas-line">
+            No site diary entries yet.
+          </p>
         ) : (
           <div className="space-y-3">
-            {filtered.map((o) => (
-              <div key={o.id} className="p-3.5 rounded-lg border border-zinc-200 flex justify-between gap-4 text-xs">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="font-semibold text-zinc-900">{o.zone_name || "General Site"}</span>
-                    <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 font-mono text-[11px]">
+            {filtered.map((o, i) => (
+              <div
+                key={o.id}
+                className="p-4 rounded-xl border border-canvas-line bg-canvas-soft/60 hover:bg-white transition flex flex-col sm:flex-row justify-between gap-4 text-xs"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-editorial text-lg leading-none text-navy-muted pr-0.5">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="font-bold text-navy">{o.zone_name || "General Site"}</span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-canvas-line text-cobalt font-mono text-[10px] font-semibold">
                       {o.observation_type}
                     </span>
                     {o.created_by_agent && (
-                      <span className="px-2 py-0.5 rounded bg-zinc-50 border border-zinc-200 text-zinc-500 font-mono text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-cobalt-soft border border-cobalt-border text-cobalt font-mono text-[10px]">
                         {o.created_by_agent}
                       </span>
                     )}
                     {o.is_synthetic_demo && (
-                      <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-600">Synthetic Demo</span>
+                      <span className="px-2 py-0.5 rounded bg-obsidian text-white font-mono text-[10px] uppercase tracking-wider">
+                        Demo
+                      </span>
                     )}
                   </div>
-                  <p className="text-zinc-700 leading-relaxed">{o.description}</p>
+                  <p className="text-navy-muted leading-relaxed pl-6">{o.description}</p>
                 </div>
-                <div className="text-right shrink-0">
+                <div className="sm:text-right shrink-0 pl-6 sm:pl-0">
                   <div
-                    className={`font-medium capitalize ${
+                    className={`text-[10px] font-mono font-semibold uppercase tracking-wider ${
                       o.review_status === "confirmed" ? "text-emerald-700" : "text-amber-700"
                     }`}
                   >
                     {o.review_status.replace(/_/g, " ")}
                   </div>
-                  <div className="font-mono text-zinc-400 mt-0.5">{new Date(o.observed_at).toLocaleDateString()}</div>
+                  <div className="font-mono text-[11px] text-navy-muted mt-0.5">
+                    {new Date(o.observed_at).toLocaleDateString()}
+                  </div>
                 </div>
               </div>
             ))}

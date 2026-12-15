@@ -2,6 +2,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import REVIEW_ROLES, WRITE_ROLES, get_current_user, require_roles, verify_project_access
 from app.db.models import (
     AgentRun,
@@ -282,11 +283,13 @@ def get_usage_summary(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    settings = get_settings()
     today = date.today()
     rows = db.query(DailyUsageCounter).filter(DailyUsageCounter.usage_date == today).all()
     return {
         "date": str(today),
         "total_requests": sum(r.request_count for r in rows),
+        "daily_budget": settings.GEMINI_DAILY_REQUEST_BUDGET,
         "total_tokens": sum(r.token_count for r in rows),
         "by_model": [
             {"model_id": r.model_id, "project_id": r.project_id, "requests": r.request_count, "tokens": r.token_count}

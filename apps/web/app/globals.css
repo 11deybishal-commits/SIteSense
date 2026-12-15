@@ -2,19 +2,151 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --surface-canvas: #ffffff;
+  --surface-soft: #f5f6f8;
+  --surface-obsidian: #08090c;
+  --ink-navy: #0b1b3a;
+  --ink-muted: #526077;
+  --accent-cobalt: #2f53f4;
+  --accent-cobalt-hover: #2040d8;
+  --line-subtle: #e2e6ed;
+  --line-dark: #242834;
+}
+
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--surface-canvas);
+    color: var(--ink-navy);
+  }
+
   body {
     font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--ink-navy);
+    text-rendering: optimizeLegibility;
   }
-  code, pre, .font-mono {
+
+  code,
+  pre,
+  .font-mono {
     font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
   }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid rgba(47, 83, 244, 0.55);
+    outline-offset: 2px;
+  }
+}
+
+/* Signature Editorial Typography Helpers */
+.font-display-arch {
+  font-family: var(--font-display), "Barlow Condensed", sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.font-editorial-arch {
+  font-family: var(--font-editorial), "Cormorant Garamond", Georgia, serif;
 }
 
 .font-serif-editorial {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-editorial), "Cormorant Garamond", Georgia, serif;
 }
 
-.font-cursive {
-  font-family: var(--font-cursive), cursive;
+/* Architectural Drafting Hairline Grids */
+.arch-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(11, 27, 58, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 27, 58, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.arch-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Signature Arco Chamfered Hero Mask (clean angled corner on larger viewports) */
+@media (min-width: 768px) {
+  .arch-chamfer-frame {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 210px) 0,
+      calc(100% - 178px) 44px,
+      100% 44px,
+      100% 100%,
+      58px 100%,
+      0 calc(100% - 58px)
+    );
+  }
+}
+
+/* Reusable Architectural UI Primitives */
+@layer components {
+  .arch-card {
+    @apply bg-white border border-canvas-line rounded-xl shadow-card;
+  }
+
+  .arch-input {
+    @apply border border-[#CFD6E2] bg-white text-navy placeholder:text-[#7D8AA0] rounded-lg transition focus:outline-none focus:border-cobalt focus:ring-2 focus:ring-cobalt/15;
+  }
+
+  .arch-btn-cobalt {
+    @apply bg-cobalt hover:bg-cobalt-hover text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .arch-btn-obsidian {
+    @apply bg-obsidian hover:bg-obsidian-elevated text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .arch-btn-outline {
+    @apply bg-white hover:bg-canvas-soft border border-[#CBD3E0] hover:border-navy text-navy font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .arch-spec-label {
+    @apply text-[10px] font-semibold uppercase tracking-micro text-[#64748B];
+  }
+
+  .arch-spec-value {
+    @apply text-xs font-mono font-semibold text-navy tabular-nums;
+  }
+
+  .arch-kicker {
+    @apply text-[10px] font-semibold uppercase tracking-[0.2em] text-cobalt;
+  }
+}
+
+/* Refined thin scrollbars for workspace rails and data tables */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(11, 27, 58, 0.16);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(11, 27, 58, 0.28);
+}
+
+.dark-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.dark-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
 }

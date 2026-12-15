@@ -7,11 +7,14 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   CheckSquare,
   ClipboardList,
+  Eye,
   FileBarChart2,
   Layers,
+  MapPin,
   Menu,
   Package,
   Play,
@@ -60,6 +63,13 @@ type TabKey =
   | "reports"
   | "agents"
   | "settings";
+
+const SEV_STYLE: Record<string, string> = {
+  critical: "bg-rose-50 text-rose-800 border-rose-200",
+  high: "bg-orange-50 text-orange-800 border-orange-200",
+  medium: "bg-amber-50 text-amber-800 border-amber-200",
+  low: "bg-canvas-soft text-navy-muted border-canvas-line",
+};
 
 export default function ProjectWorkspacePage() {
   const params = useParams<{ id: string }>();
@@ -174,7 +184,13 @@ export default function ProjectWorkspacePage() {
 
   const navGroups: Array<{
     group: string;
-    items: Array<{ key: TabKey; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }>;
+    items: Array<{
+      key: TabKey;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badge?: number;
+      badgeTone?: "risk" | "cobalt";
+    }>;
   }> = [
     {
       group: "Operations",
@@ -182,7 +198,13 @@ export default function ProjectWorkspacePage() {
         { key: "overview", label: "Overview", icon: Layers },
         { key: "diary", label: "Site Diary", icon: ClipboardList },
         { key: "progress", label: "Progress & Schedule", icon: Activity },
-        { key: "risks", label: "Risk Register", icon: AlertTriangle, badge: summary?.high_or_critical_risks },
+        {
+          key: "risks",
+          label: "Risk Register",
+          icon: AlertTriangle,
+          badge: summary?.high_or_critical_risks,
+          badgeTone: "risk",
+        },
         { key: "materials", label: "Materials & BOQ", icon: Package },
       ],
     },
@@ -190,7 +212,13 @@ export default function ProjectWorkspacePage() {
       group: "Evidence & Review",
       items: [
         { key: "evidence", label: "Evidence Center", icon: UploadCloud },
-        { key: "review", label: "Review Queue", icon: CheckSquare, badge: summary?.pending_review_findings },
+        {
+          key: "review",
+          label: "Review Queue",
+          icon: CheckSquare,
+          badge: summary?.pending_review_findings,
+          badgeTone: "cobalt",
+        },
         { key: "knowledge", label: "Knowledge Base", icon: BookOpen },
       ],
     },
@@ -204,27 +232,45 @@ export default function ProjectWorkspacePage() {
     },
   ];
 
+  const activeNavLabel = navGroups.flatMap((g) => g.items).find((i) => i.key === tab)?.label || tab;
+
   const SidebarContent = (
-    <div className="flex flex-col h-full">
-      <div className="px-4 py-4 border-b border-zinc-800 space-y-3">
+    <div className="flex flex-col h-full bg-obsidian text-white">
+      <div className="px-5 py-5 border-b border-obsidian-border space-y-4">
         <div className="flex items-center justify-between">
           <Link href="/">
-            <BrandLogo size="sm" />
+            <BrandLogo size="sm" variant="dark" />
           </Link>
+          <button
+            onClick={() => setMobileNavOpen(false)}
+            className="lg:hidden p-1 text-zinc-400 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-        <div className="pt-1 border-t border-zinc-800/80">
-          <Link href="/" className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white mb-1">
+
+        <div className="pt-3 border-t border-obsidian-border/80 space-y-1.5">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 hover:text-white transition"
+          >
             <ArrowLeft className="h-3 w-3" /> All Projects
           </Link>
-          <div className="text-xs font-semibold text-white truncate">{project?.name || "Loading..."}</div>
-          {project?.code && <div className="text-[11px] font-mono text-zinc-400">{project.code}</div>}
+          <div className="font-display font-bold text-lg uppercase tracking-wide text-white leading-tight truncate">
+            {project?.name || "Loading..."}
+          </div>
+          {project?.code && (
+            <span className="inline-block text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-obsidian-elevated border border-obsidian-border text-cobalt-border">
+              {project.code}
+            </span>
+          )}
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <nav className="flex-1 overflow-y-auto dark-scroll px-3 py-5 space-y-6">
         {navGroups.map((grp) => (
           <div key={grp.group}>
-            <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            <div className="px-3 mb-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
               {grp.group}
             </div>
             <div className="space-y-0.5">
@@ -238,18 +284,27 @@ export default function ProjectWorkspacePage() {
                       setTab(item.key);
                       setMobileNavOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition ${
+                    className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition ${
                       active
-                        ? "bg-zinc-800 text-white"
-                        : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900"
+                        ? "bg-obsidian-elevated text-white"
+                        : "text-zinc-400 hover:text-white hover:bg-obsidian-card"
                     }`}
                   >
+                    {active && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r bg-cobalt" />
+                    )}
                     <span className="flex items-center gap-2.5">
-                      <Icon className={`h-4 w-4 ${active ? "text-amber-400" : "text-zinc-500"}`} />
+                      <Icon className={`h-4 w-4 ${active ? "text-cobalt-border" : "text-zinc-500"}`} />
                       {item.label}
                     </span>
                     {item.badge !== undefined && item.badge > 0 && (
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                      <span
+                        className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                          item.badgeTone === "risk"
+                            ? "bg-rose-500/20 text-rose-300"
+                            : "bg-cobalt/25 text-cobalt-border"
+                        }`}
+                      >
                         {item.badge}
                       </span>
                     )}
@@ -261,8 +316,11 @@ export default function ProjectWorkspacePage() {
         ))}
       </nav>
 
-      <div className="p-4 border-t border-zinc-800 text-[11px] text-zinc-500">
-        Advisory intelligence only. Human review required for sign-off.
+      <div className="p-4 border-t border-obsidian-border text-[10px] text-zinc-500 leading-relaxed">
+        <span className="block text-zinc-400 font-semibold uppercase tracking-[0.12em] mb-1">
+          Governance Notice
+        </span>
+        Advisory intelligence only. Human engineering review required before sign-off.
       </div>
     </div>
   );
@@ -273,46 +331,54 @@ export default function ProjectWorkspacePage() {
       : 0;
 
   return (
-    <div className="min-h-screen flex bg-[#F7F8FA]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 bg-zinc-950 text-zinc-100 shrink-0 sticky top-0 h-screen">
+    <div className="min-h-screen flex bg-canvas-soft text-navy">
+      {/* Desktop Obsidian Sidebar Rail */}
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen border-r border-obsidian-border">
         {SidebarContent}
       </aside>
 
       {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 bg-zinc-950 text-zinc-100 h-full">{SidebarContent}</div>
-          <div className="flex-1 bg-zinc-950/60" onClick={() => setMobileNavOpen(false)} />
+          <div className="w-64 h-full">{SidebarContent}</div>
+          <div className="flex-1 bg-obsidian/65 backdrop-blur-[1px]" onClick={() => setMobileNavOpen(false)} />
         </div>
       )}
 
-      {/* Main Content */}
+      {/* Main Content Surface */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-14 bg-white border-b border-zinc-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+        <header className="h-16 bg-white border-b border-canvas-line px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-1.5 rounded-md border border-zinc-200 text-zinc-700"
+              className="lg:hidden p-2 rounded-lg border border-canvas-line text-navy hover:bg-canvas-soft"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <h1 className="text-sm font-semibold text-zinc-900 capitalize">
-              {navGroups.flatMap((g) => g.items).find((i) => i.key === tab)?.label || tab}
-            </h1>
+            <div className="flex items-baseline gap-2.5 min-w-0">
+              <h1 className="font-display font-bold text-2xl uppercase tracking-wide text-navy truncate">
+                {activeNavLabel}
+              </h1>
+              {project?.code && (
+                <span className="hidden sm:inline-block text-[10px] font-mono text-navy-muted uppercase tracking-[0.12em]">
+                  / {project.code}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               onClick={() => setTab("evidence")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-800"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full arch-btn-outline text-[11px] uppercase tracking-[0.08em]"
             >
-              <UploadCloud className="h-3.5 w-3.5 text-amber-600" />
-              Upload Evidence
+              <UploadCloud className="h-3.5 w-3.5 text-cobalt" />
+              <span className="hidden sm:inline">Upload Evidence</span>
+              <span className="sm:hidden">Upload</span>
             </button>
             <button
               onClick={() => setTab("reports")}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-white"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full arch-btn-cobalt text-[11px] uppercase tracking-[0.08em]"
             >
               <FileBarChart2 className="h-3.5 w-3.5" />
               Export PDF
@@ -320,118 +386,235 @@ export default function ProjectWorkspacePage() {
           </div>
         </header>
 
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-7">
           {error && (
-            <div className="mb-4 p-4 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex justify-between items-center">
+            <div className="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex justify-between items-center gap-3">
               <span>{error}</span>
-              <button onClick={() => setError(null)}>
+              <button onClick={() => setError(null)} className="text-rose-500 hover:text-rose-800">
                 <X className="h-4 w-4" />
               </button>
             </div>
           )}
 
           {loading ? (
-            <div className="space-y-4">
-              <div className="h-28 bg-white rounded-xl border border-zinc-200 animate-pulse" />
-              <div className="h-64 bg-white rounded-xl border border-zinc-200 animate-pulse" />
+            <div className="space-y-5">
+              <div className="h-28 bg-white rounded-2xl border border-canvas-line animate-pulse" />
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-32 bg-white rounded-2xl border border-canvas-line animate-pulse" />
+                ))}
+              </div>
+              <div className="h-64 bg-white rounded-2xl border border-canvas-line animate-pulse" />
             </div>
           ) : (
             <>
               {tab === "overview" && summary && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white border border-zinc-200 rounded-xl p-4">
-                      <div className="text-xs text-zinc-500">Confirmed Completion</div>
-                      <div className="text-2xl font-bold font-mono text-zinc-900 mt-1">
-                        {summary.completed_confirmed_milestones}/{summary.total_milestones}
+                  {/* Editorial Workspace Banner */}
+                  <div className="bg-obsidian text-white rounded-2xl p-6 sm:p-7 arch-grid-dark relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-5">
+                    <div className="space-y-1.5 relative z-10">
+                      <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.18em] text-cobalt-border">
+                        <span className="h-1.5 w-1.5 rounded-full bg-cobalt" />
+                        Project Operations Control
                       </div>
-                      <div className="mt-2 h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${completedPct}%` }} />
-                      </div>
-                      <div className="text-[11px] text-red-600 mt-1.5 font-medium">
-                        {summary.delayed_milestones} delayed • {summary.at_risk_milestones} at risk
+                      <h2 className="text-3xl sm:text-4xl uppercase leading-[0.98]">
+                        <span className="font-display font-bold">{project?.name || "Project"}</span>
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
+                        {project?.location_text && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 text-cobalt-border" />
+                            {project.location_text}
+                          </span>
+                        )}
+                        <span className="font-mono text-[11px]">
+                          Latest Analysis:{" "}
+                          <strong className="text-zinc-200">{summary.latest_agent_run_status || "none"}</strong>
+                        </span>
                       </div>
                     </div>
-
-                    <div className="bg-white border border-zinc-200 rounded-lg p-4">
-                      <div className="text-xs text-zinc-500">Pending Review</div>
-                      <div className="text-2xl font-bold font-mono text-amber-600 mt-1">
-                        {summary.pending_review_findings}
-                      </div>
-                      <div className="text-[11px] text-zinc-500 mt-2">
-                        {summary.confirmed_findings} confirmed
-                      </div>
-                    </div>
-
-                    <div className="bg-white border border-zinc-200 rounded-xl p-4">
-                      <div className="text-xs text-zinc-500">High / Critical Risks</div>
-                      <div className="text-2xl font-bold font-mono text-red-600 mt-1">
-                        {summary.high_or_critical_risks}
-                      </div>
-                      <div className="text-[11px] text-zinc-500 mt-2">{summary.total_zones} site zones</div>
-                    </div>
-
-                    <div className="bg-white border border-zinc-200 rounded-xl p-4">
-                      <div className="text-xs text-zinc-500">BOQ Material Shortages</div>
-                      <div className="text-2xl font-bold font-mono text-zinc-900 mt-1">
-                        {summary.material_shortages_count}
-                      </div>
-                      <div className="text-[11px] text-zinc-500 mt-2">{summary.total_evidence} evidence items</div>
+                    <div className="flex flex-wrap items-center gap-2.5 relative z-10 shrink-0">
+                      <button
+                        onClick={() => setTab("evidence")}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full arch-btn-cobalt text-[11px] uppercase tracking-[0.1em]"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        Analyze Evidence
+                      </button>
+                      <button
+                        onClick={() => setTab("review")}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 hover:border-white/40 bg-white/5 hover:bg-white/10 text-white text-[11px] font-semibold uppercase tracking-[0.1em] transition"
+                      >
+                        Review Queue
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="bg-white border border-zinc-200 rounded-xl p-5">
-                      <div className="flex items-center justify-between mb-3">
-                        <h2 className="text-sm font-semibold text-zinc-900">Top Risks & Review Queue</h2>
-                        <button onClick={() => setTab("review")} className="text-xs text-amber-700 font-semibold hover:underline">
-                          Open Queue →
-                        </button>
+                  {/* 4 Editorial Architectural KPI Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="relative arch-card p-5 overflow-hidden">
+                      <span className="absolute top-2.5 right-3.5 font-editorial text-2xl text-canvas-mist select-none">
+                        01
+                      </span>
+                      <div className="arch-spec-label">Confirmed Completion</div>
+                      <div className="text-3xl font-bold font-mono text-navy mt-2 tabular-nums">
+                        {summary.completed_confirmed_milestones}
+                        <span className="text-lg text-navy-muted font-normal">/{summary.total_milestones}</span>
                       </div>
-                      <div className="space-y-2.5">
-                        {findings.slice(0, 4).map((f) => (
-                          <div key={f.id} className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-xs">
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="font-semibold text-zinc-900 truncate">{f.title}</span>
-                              <span className="uppercase font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-zinc-200 shrink-0">
-                                {f.severity}
-                              </span>
-                            </div>
-                            <p className="text-zinc-600 line-clamp-2">{f.description}</p>
-                          </div>
-                        ))}
+                      <div className="mt-3 h-1.5 bg-canvas-mist rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-600 rounded-full transition-all" style={{ width: `${completedPct}%` }} />
+                      </div>
+                      <div className="text-[11px] text-rose-700 mt-2 font-medium font-mono">
+                        {summary.delayed_milestones} delayed · {summary.at_risk_milestones} at risk
                       </div>
                     </div>
 
-                    <div className="bg-white border border-zinc-200 rounded-xl p-5 flex flex-col justify-between">
+                    <div className="relative arch-card p-5 overflow-hidden">
+                      <span className="absolute top-2.5 right-3.5 font-editorial text-2xl text-canvas-mist select-none">
+                        02
+                      </span>
+                      <div className="arch-spec-label">Pending Review</div>
+                      <div className="text-3xl font-bold font-mono text-cobalt mt-2 tabular-nums">
+                        {summary.pending_review_findings}
+                      </div>
+                      <div className="mt-3 h-[1px] bg-canvas-line" />
+                      <div className="text-[11px] text-navy-muted mt-2 font-mono">
+                        <strong className="text-navy">{summary.confirmed_findings}</strong> confirmed findings
+                      </div>
+                    </div>
+
+                    <div className="relative arch-card p-5 overflow-hidden">
+                      <span className="absolute top-2.5 right-3.5 font-editorial text-2xl text-canvas-mist select-none">
+                        03
+                      </span>
+                      <div className="arch-spec-label">High / Critical Risks</div>
+                      <div className="text-3xl font-bold font-mono text-rose-700 mt-2 tabular-nums">
+                        {summary.high_or_critical_risks}
+                      </div>
+                      <div className="mt-3 h-[1px] bg-canvas-line" />
+                      <div className="text-[11px] text-navy-muted mt-2 font-mono">
+                        <strong className="text-navy">{summary.total_zones}</strong> active site zones
+                      </div>
+                    </div>
+
+                    <div className="relative arch-card p-5 overflow-hidden">
+                      <span className="absolute top-2.5 right-3.5 font-editorial text-2xl text-canvas-mist select-none">
+                        04
+                      </span>
+                      <div className="arch-spec-label">BOQ Material Shortages</div>
+                      <div className="text-3xl font-bold font-mono text-navy mt-2 tabular-nums">
+                        {summary.material_shortages_count}
+                      </div>
+                      <div className="mt-3 h-[1px] bg-canvas-line" />
+                      <div className="text-[11px] text-navy-muted mt-2 font-mono">
+                        <strong className="text-navy">{summary.total_evidence}</strong> evidence items
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Risks & Zones Two-Column Architectural Grid */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="arch-card p-6">
+                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-canvas-line">
+                        <div>
+                          <div className="arch-spec-label mb-0.5">Priority Findings</div>
+                          <h2 className="font-display font-bold text-xl uppercase tracking-wide text-navy">
+                            Top Risks &amp; Review Queue
+                          </h2>
+                        </div>
+                        <button
+                          onClick={() => setTab("review")}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-cobalt hover:text-cobalt-hover transition"
+                        >
+                          Open Queue <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      {findings.length === 0 ? (
+                        <p className="text-xs text-navy-muted py-6 text-center">No findings recorded yet.</p>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {findings.slice(0, 4).map((f, i) => (
+                            <div
+                              key={f.id}
+                              className="p-3.5 rounded-xl bg-canvas-soft/70 border border-canvas-line hover:border-cobalt/40 transition text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="font-editorial text-base text-navy-muted shrink-0">
+                                    {String(i + 1).padStart(2, "0")}
+                                  </span>
+                                  <span className="font-semibold text-navy truncate">{f.title}</span>
+                                </div>
+                                <span
+                                  className={`uppercase font-mono text-[10px] font-semibold px-2 py-0.5 rounded border shrink-0 ${
+                                    SEV_STYLE[f.severity] || "bg-white border-canvas-line text-navy-muted"
+                                  }`}
+                                >
+                                  {f.severity}
+                                </span>
+                              </div>
+                              <p className="text-navy-muted line-clamp-2 pl-6 leading-relaxed">{f.description}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="arch-card p-6 flex flex-col justify-between">
                       <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <h2 className="text-sm font-semibold text-zinc-900">Site Zones ({zones.length})</h2>
-                          <button onClick={() => setTab("settings")} className="text-xs text-amber-700 font-semibold hover:underline">
-                            Manage →
+                        <div className="flex items-center justify-between mb-4 pb-3 border-b border-canvas-line">
+                          <div>
+                            <div className="arch-spec-label mb-0.5">Spatial Schedule</div>
+                            <h2 className="font-display font-bold text-xl uppercase tracking-wide text-navy">
+                              Site Zones ({zones.length})
+                            </h2>
+                          </div>
+                          <button
+                            onClick={() => setTab("settings")}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-cobalt hover:text-cobalt-hover transition"
+                          >
+                            Manage <ArrowRight className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           {zones.map((z) => (
-                            <div key={z.id} className="p-2.5 rounded-lg border border-zinc-200 text-xs bg-zinc-50/50">
-                              <div className="font-mono font-semibold text-zinc-900">{z.code}</div>
-                              <div className="text-zinc-600 truncate">{z.name}</div>
+                            <div
+                              key={z.id}
+                              className="p-3 rounded-xl border border-canvas-line bg-canvas-soft/60 hover:bg-white transition text-xs"
+                            >
+                              <div className="font-mono font-semibold text-cobalt text-[11px]">{z.code}</div>
+                              <div className="text-navy font-medium truncate mt-0.5">{z.name}</div>
                             </div>
                           ))}
                         </div>
                       </div>
-                      <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs">
-                        <span className="text-zinc-500">
-                          Latest Analysis:{" "}
-                          <strong className="font-mono text-zinc-800">{summary.latest_agent_run_status || "none"}</strong>
-                        </span>
-                        <button
-                          onClick={() => setTab("evidence")}
-                          className="inline-flex items-center gap-1 text-amber-700 font-semibold hover:underline"
-                        >
-                          <Play className="h-3 w-3" /> Analyze Evidence
-                        </button>
-                      </div>
+
+                      {evidence.length > 0 && (
+                        <div className="mt-5 pt-4 border-t border-canvas-line">
+                          <div className="flex items-center justify-between mb-2.5">
+                            <span className="arch-spec-label">Recent Evidence</span>
+                            <button
+                              onClick={() => setTab("evidence")}
+                              className="text-[11px] font-semibold text-cobalt hover:underline"
+                            >
+                              View all ({evidence.length})
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {evidence.slice(0, 3).map((ev) => (
+                              <button
+                                key={ev.id}
+                                onClick={() => setInspectEvidenceId(ev.id)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-canvas-line bg-canvas-soft hover:border-cobalt/50 text-[11px] text-navy font-medium transition max-w-full"
+                              >
+                                <Eye className="h-3 w-3 text-cobalt shrink-0" />
+                                <span className="truncate max-w-[160px]">{ev.filename}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -503,30 +686,43 @@ export default function ProjectWorkspacePage() {
               )}
 
               {tab === "settings" && (
-                <div className="bg-white border border-zinc-200 rounded-xl p-6 max-w-xl space-y-4">
-                  <h2 className="text-base font-semibold text-zinc-900">Project Zones & Settings</h2>
-                  <form onSubmit={handleAddZone} className="flex gap-2">
+                <div className="arch-card p-6 max-w-2xl space-y-5">
+                  <div>
+                    <div className="arch-spec-label mb-0.5">Spatial Hierarchy</div>
+                    <h2 className="font-display font-bold text-2xl uppercase tracking-wide text-navy">
+                      Project Zones &amp; Settings
+                    </h2>
+                  </div>
+                  <form onSubmit={handleAddZone} className="flex flex-col sm:flex-row gap-2.5">
                     <input
                       value={newZoneCode}
                       onChange={(e) => setNewZoneCode(e.target.value)}
-                      placeholder="Zone Code (e.g. TA-F3-E)"
-                      className="px-3 py-2 border border-zinc-300 rounded-lg text-xs font-mono w-40"
+                      placeholder="CODE (e.g. TA-F3-E)"
+                      className="px-3.5 py-2.5 arch-input text-xs font-mono sm:w-44 uppercase"
                     />
                     <input
                       value={newZoneName}
                       onChange={(e) => setNewZoneName(e.target.value)}
                       placeholder="Zone Name (e.g. Tower A / Floor 3 / East)"
-                      className="px-3 py-2 border border-zinc-300 rounded-lg text-xs flex-1"
+                      className="px-3.5 py-2.5 arch-input text-xs flex-1"
                     />
-                    <button type="submit" className="px-4 py-2 bg-zinc-900 text-white text-xs font-semibold rounded-lg">
+                    <button
+                      type="submit"
+                      className="px-5 py-2.5 rounded-full arch-btn-cobalt text-[11px] uppercase tracking-[0.1em] shrink-0"
+                    >
                       Add Zone
                     </button>
                   </form>
-                  <div className="divide-y divide-zinc-100 text-xs">
-                    {zones.map((z) => (
-                      <div key={z.id} className="py-2.5 flex justify-between">
-                        <span className="font-mono font-semibold text-zinc-900">{z.code}</span>
-                        <span className="text-zinc-600">{z.name}</span>
+                  <div className="border-t border-canvas-line divide-y divide-canvas-line text-xs">
+                    {zones.map((z, i) => (
+                      <div key={z.id} className="py-3 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <span className="font-editorial text-lg text-navy-muted w-6">
+                            {String(i + 1).padStart(2, "0")}
+                          </span>
+                          <span className="font-mono font-semibold text-cobalt">{z.code}</span>
+                        </div>
+                        <span className="text-navy font-medium text-right">{z.name}</span>
                       </div>
                     ))}
                   </div>

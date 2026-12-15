@@ -5,8 +5,8 @@
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20SQLAlchemy-009688?style=flat-square)](https://fastapi.tiangolo.com/)
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2014%20%2B%20TypeScript-000000?style=flat-square)](https://nextjs.org/)
 [![LangGraph](https://img.shields.io/badge/Orchestration-LangGraph-1C3C3C?style=flat-square)](https://langchain-ai.github.io/langgraph/)
-[![Groq](https://img.shields.io/badge/Inference-Groq%20Vision%20%26%20Whisper-F55036?style=flat-square)](https://groq.com/)
-[![HuggingFace](https://img.shields.io/badge/Embeddings-Local%20all--MiniLM--L6--v2-FFD21E?style=flat-square)](https://www.sbert.net/)
+[![Gemini](https://img.shields.io/badge/AI-Gemini%202.5%20Flash-4285F4?style=flat-square)](https://ai.google.dev/)
+[![Embeddings](https://img.shields.io/badge/Embeddings-gemini--embedding--001-1A73E8?style=flat-square)](https://ai.google.dev/gemini-api/docs/embeddings)
 
 > **Advisory Disclaimer:** SiteSense is a project management and field-verification support tool. It is **not** a certified structural inspection, safety compliance certification, or autonomous payment/approval system.
 
@@ -54,11 +54,11 @@ flowchart TB
 
     GRAPH --> INTAKE[Evidence Intake & Validation]
     INTAKE --> DOC[PDF / XLSX / CSV / DOCX Parser]
-    INTAKE --> AUDIO[FFmpeg + Groq Whisper STT]
-    INTAKE --> VISION[Pillow + FFmpeg + Groq Vision]
+    INTAKE --> AUDIO[FFmpeg + Gemini Audio STT]
+    INTAKE --> VISION[Pillow + FFmpeg + Gemini Vision]
 
     GRAPH --> KNOW[Knowledge / RAG Retrieval]
-    KNOW --> HF[Local HF all-MiniLM-L6-v2]
+    KNOW --> HF[Gemini gemini-embedding-001]
     HF --> DB
 
     GRAPH --> PROG[Deterministic Progress & Schedule]
@@ -85,8 +85,8 @@ flowchart TB
 | **Frontend** | Next.js 14, TypeScript, Tailwind CSS | Multi-view construction operations workspace |
 | **Backend API** | Python, FastAPI, Pydantic v2 | Auth/RBAC, file validation, projects, review APIs |
 | **Orchestration** | LangGraph (`StateGraph`) | Modality-aware routing, bounded repair, step tracing |
-| **Hosted Inference** | Groq API (`qwen/qwen3.8-27b`, `whisper-large-v3-turbo`, `openai/gpt-oss-20b`) | Vision inspection, speech-to-text, structured note synthesis |
-| **Local Embeddings** | Hugging Face `sentence-transformers/all-MiniLM-L6-v2` (CPU) | Zero-cost local 384-dim embeddings (no paid HF Inference Providers) |
+| **Hosted Inference** | Google Gemini API (`gemini-2.5-flash`, fallback `gemini-2.5-flash-lite`) | Vision inspection, audio transcription, structured note synthesis |
+| **Embeddings** | Google Gemini `gemini-embedding-001` (384-dim MRL + deterministic fallback) | Unified API-key RAG embeddings matching `pgvector(384)` |
 | **Database & Vector** | PostgreSQL + `pgvector` (SQLite fallback for local dev) | Relational project records, audit logs, vector retrieval |
 | **Media & Docs** | PyMuPDF, openpyxl, python-docx, Pillow, imagehash, FFmpeg | Magic-byte validation, perceptual hashing, frame sampling, parsing |
 | **Reports** | ReportLab | Server-side PDF weekly progress & risk deliverables |
@@ -101,10 +101,10 @@ Instead of invoking every LLM on every upload, the **Supervisor** inspects the e
 flowchart TD
     START([Start]) --> INTAKE[intake_node: Load evidence manifest & zones]
     INTAKE --> SUP[supervisor_node: Build modality execution plan]
-    SUP --> VIS[vision_node: Groq Vision if image/video]
-    VIS --> STT[stt_node: FFmpeg + Groq Whisper + Text JSON if audio]
+    SUP --> VIS[vision_node: Gemini Vision if image/video]
+    VIS --> STT[stt_node: FFmpeg + Gemini Audio + Text JSON if audio]
     STT --> DOC[document_node: PyMuPDF/XLSX/CSV/DOCX if document]
-    DOC --> KNOW[knowledge_node: Local HF + pgvector hybrid search]
+    DOC --> KNOW[knowledge_node: Gemini Embeddings + pgvector hybrid search]
     KNOW --> PROG[progress_node: Deterministic schedule variance]
     PROG --> MAT[material_node: Deterministic BOQ stock check]
     MAT --> RISK[risk_safety_node: Explainable 0-100 risk scoring]
@@ -145,7 +145,7 @@ All quantitative calculations live in [construction_logic.py](services/api/app/s
 ## 5. Local RAG & Revision Governance
 
 1. Documents are parsed with provenance (`page_number`, `sheet_name`, `row_number`) and split into ~450-word chunks with 75-word overlap ([chunker.py](services/api/app/ai/rag/chunker.py)).
-2. Embeddings are generated **locally on CPU** using `sentence-transformers/all-MiniLM-L6-v2` ([hf_embeddings.py](services/api/app/ai/providers/hf_embeddings.py)) and deduplicated by `sha256` chunk hash.
+2. Embeddings are generated via **Gemini `gemini-embedding-001`** (`output_dimensionality=384`, L2-normalized) with an automatic deterministic 384-dim fallback when offline or unkeyed ([embedding_provider.py](services/api/app/ai/providers/embedding_provider.py)), deduplicated by `sha256` chunk hash.
 3. Approving a new revision (`POST /api/v1/documents/{id}/confirm`) automatically marks prior revisions of the same document `superseded` (`is_active = False`) so outdated specs never pollute active retrieval.
 4. Hybrid retrieval combines metadata filtering, cosine similarity, and lexical keyword boost ([retriever.py](services/api/app/ai/rag/retriever.py)).
 
@@ -155,10 +155,10 @@ All quantitative calculations live in [construction_logic.py](services/api/app/s
 
 - **Upload Hardening:** Enforces file size limits, extension allowlist, actual file **magic-byte signature verification**, and SHA-256 duplicate rejection ([validator.py](services/api/app/ingestion/validator.py)).
 - **Private Storage:** Original files, working copies, thumbnails, and PDF reports are served only through authenticated endpoints—never exposed publicly.
-- **Groq Quota & Retry Guardrails ([groq_provider.py](services/api/app/ai/providers/groq_provider.py)):**
-  - Concurrency semaphore (`GROQ_MAX_CONCURRENT_REQUESTS=2`)
-  - Daily request budget (`GROQ_DAILY_REQUEST_BUDGET=150`) persisted in `daily_usage_counters`
-  - Per-workflow model call cap (`GROQ_MAX_CALLS_PER_WORKFLOW=8`)
+- **Gemini Quota & Retry Guardrails ([gemini_provider.py](services/api/app/ai/providers/gemini_provider.py)):**
+  - Concurrency semaphore (`GEMINI_MAX_CONCURRENT_REQUESTS=2`)
+  - Daily request budget (`GEMINI_DAILY_REQUEST_BUDGET=150`) persisted in `daily_usage_counters`
+  - Per-workflow model call cap (`GEMINI_MAX_CALLS_PER_WORKFLOW=8`)
   - Persistent SHA-256 response cache (`sha256(content_hash + prompt_version + model_id)`)
   - Exponential backoff with jitter respecting `Retry-After` headers; never retries 400/401/403/404 errors.
 
@@ -177,7 +177,7 @@ All quantitative calculations live in [construction_logic.py](services/api/app/s
 
 ## 8. Evaluation & Testing
 
-- **Unit & Integration Tests (`pytest -v`):** Covers schedule variance, dependency cycle detection, deterministic risk scoring, material stock/data-gap logic, magic-byte upload validation, Pydantic schema rejection, full API vertical slice, and Groq 429 graceful degradation.
+- **Unit & Integration Tests (`pytest -v`):** Covers schedule variance, dependency cycle detection, deterministic risk scoring, material stock/data-gap logic, magic-byte upload validation, Pydantic schema rejection, full API vertical slice, and Gemini 429 graceful degradation.
 - **Evaluation Fixtures ([data/evaluation-fixtures/cases.json](data/evaluation-fixtures/cases.json)):** 20 synthetic construction cases verified via:
   ```powershell
   cd services/api
@@ -198,7 +198,7 @@ sitesense/
 │   └── public/images/            # Custom logo & landing hero assets
 ├── services/api/                 # FastAPI backend & LangGraph orchestration
 │   ├── app/api/v1/               # Thin REST routers
-│   ├── app/ai/                   # Groq provider, local HF embeddings, RAG, LangGraph, prompts, eval
+│   ├── app/ai/                   # Gemini provider, embeddings, RAG, LangGraph, prompts, eval
 │   ├── app/db/                   # SQLAlchemy models, session, types, synthetic demo seeder
 │   ├── app/ingestion/            # Magic-byte validator, Pillow/FFmpeg media, PDF/XLSX/CSV/DOCX parsers
 │   ├── app/services/             # Deterministic construction math, audit log, ReportLab PDF builder
@@ -209,8 +209,7 @@ sitesense/
 │   └── evaluation-fixtures/      # 20 synthetic evaluation cases
 ├── docs/                         # Architecture, API, and operations runbook
 ├── render.yaml                   # Render Blueprint (API + PostgreSQL)
-├── netlify.toml                  # Netlify Next.js deployment config
-└── docker-compose.yml            # Full Docker stack (Postgres/pgvector, Redis, MinIO, API, Worker, Web)
+└── netlify.toml                  # Optional Netlify Next.js deployment config (Vercel uses Root Directory: apps/web)
 ```
 
 ---
@@ -218,12 +217,12 @@ sitesense/
 ## 10. Quick Start (Local & Cloud Deployment)
 
 ### Option A: Local Development (Without Docker)
-1. **Configure `.env`:** Copy `.env.example` to `.env` and set `GROQ_API_KEY`.
+1. **Configure `.env`:** Copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
 2. **Backend API:**
    ```powershell
    cd services/api
    python -m venv .venv
-   .\.venv\Scripts\pip.exe install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+   .\.venv\Scripts\pip.exe install -r requirements.txt
    .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
    ```
 3. **Frontend Web:**
@@ -234,7 +233,6 @@ sitesense/
    ```
 4. Open `http://localhost:3000` and click **Explore Riverside Complex** (or sign in as `pm@sitesense.demo` / `SiteSenseDemo!2026`).
 
-### Option B: Cloud Deployment (Render + Netlify)
-1. **Render:** Create a Blueprint from `render.yaml` and attach `GROQ_API_KEY`.
-2. **Netlify:** Import the repository (`netlify.toml` sets `base = "apps/web"`), add `NEXT_PUBLIC_API_URL=https://<your-render-app>.onrender.com/api/v1`, and deploy.
-3. *(Optional)* **Docker Compose:** `docker compose up -d --build` for full Postgres + pgvector, Redis + RQ worker, and MinIO.
+### Option B: Cloud Deployment (Render + Vercel)
+1. **Render (Backend API + PostgreSQL):** Create a Blueprint from `render.yaml` and set `GEMINI_API_KEY`.
+2. **Vercel (Frontend Web):** Import the repository, set **Root Directory** to `apps/web`, add `NEXT_PUBLIC_API_URL=https://<your-render-app>.onrender.com/api/v1` (no trailing slash), and deploy.

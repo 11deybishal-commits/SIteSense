@@ -13,7 +13,7 @@ os.environ["LOCAL_STORAGE_DIR"] = f"{_tmp_dir}/storage"
 os.environ["QUEUE_BACKEND"] = "inline"
 
 from app.ai.graphs.sitesense_graph import run_sitesense_workflow  # noqa: E402
-from app.ai.providers.groq_provider import GroqProvider, GroqRateLimitError  # noqa: E402
+from app.ai.providers.gemini_provider import GeminiProvider, GeminiRateLimitError  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -96,11 +96,11 @@ def test_end_to_end_vertical_slice(client: TestClient, monkeypatch):
     )
     assert dup.status_code == 409
 
-    # 5. Run LangGraph workflow with mocked GroqProvider (avoiding live network in unit/integration test)
+    # 5. Run LangGraph workflow with mocked GeminiProvider (avoiding live network in unit/integration test)
     def fake_analyze_images(self, **kwargs):
         return {
             "cached": False,
-            "model_id": "qwen/qwen3.8-27b",
+            "model_id": "gemini-2.5-flash",
             "tokens": 120,
             "data": {
                 "overall_summary": "Reinforced concrete column formwork visible.",
@@ -117,7 +117,7 @@ def test_end_to_end_vertical_slice(client: TestClient, monkeypatch):
             },
         }
 
-    monkeypatch.setattr(GroqProvider, "analyze_images_json", fake_analyze_images)
+    monkeypatch.setattr(GeminiProvider, "analyze_images_json", fake_analyze_images)
     monkeypatch.setattr(
         "app.ai.graphs.sitesense_graph.retrieve_knowledge",
         lambda *args, **kwargs: [],
@@ -169,7 +169,7 @@ def test_end_to_end_vertical_slice(client: TestClient, monkeypatch):
     assert dl.content[:5] == b"%PDF-"
 
 
-def test_groq_rate_limit_preserves_evidence_and_marks_rate_limited(client: TestClient, monkeypatch):
+def test_gemini_rate_limit_preserves_evidence_and_marks_rate_limited(client: TestClient, monkeypatch):
     login = client.post(
         "/api/v1/auth/login",
         json={"email": "testpm@example.com", "password": "StrongPassword123"},
@@ -190,9 +190,9 @@ def test_groq_rate_limit_preserves_evidence_and_marks_rate_limited(client: TestC
     ev_id = up.json()["id"]
 
     def raise_429(self, **kwargs):
-        raise GroqRateLimitError("429 Too Many Requests", retry_after=30.0)
+        raise GeminiRateLimitError("429 Too Many Requests", retry_after=30.0)
 
-    monkeypatch.setattr(GroqProvider, "analyze_images_json", raise_429)
+    monkeypatch.setattr(GeminiProvider, "analyze_images_json", raise_429)
     monkeypatch.setattr("app.ai.graphs.sitesense_graph.retrieve_knowledge", lambda *a, **kw: [])
 
     from app.db.models import AgentRun

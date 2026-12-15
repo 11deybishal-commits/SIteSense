@@ -20,6 +20,7 @@ export function EvidenceInspectorModal({
   useEffect(() => {
     if (!evidenceId) return;
     let active = true;
+    let createdUrl: string | null = null;
     setLoading(true);
     setErr(null);
     setMediaUrl(null);
@@ -31,7 +32,12 @@ export function EvidenceInspectorModal({
         if (ev.evidence_type === "image" || ev.evidence_type === "audio" || ev.evidence_type === "video") {
           try {
             const url = await apiFetchBlobUrl(`/evidence/${ev.id}/file`);
-            if (active) setMediaUrl(url);
+            if (active) {
+              createdUrl = url;
+              setMediaUrl(url);
+            } else {
+              URL.revokeObjectURL(url);
+            }
           } catch {
             // fallback if demo audio has no file bytes on disk
           }
@@ -46,6 +52,7 @@ export function EvidenceInspectorModal({
 
     return () => {
       active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
   }, [evidenceId]);
 
@@ -58,121 +65,134 @@ export function EvidenceInspectorModal({
     a.href = url;
     a.download = item.filename;
     a.click();
+    if (!mediaUrl) URL.revokeObjectURL(url);
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-zinc-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="bg-white border border-zinc-200 rounded-xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between bg-zinc-50">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="px-2 py-0.5 rounded bg-zinc-200 text-zinc-800 font-mono text-[11px] uppercase">
+    <div className="fixed inset-0 z-50 bg-obsidian/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div className="bg-white border border-canvas-line rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-floating overflow-hidden">
+        {/* Matte Obsidian Inspector Header */}
+        <div className="px-5 py-4 bg-obsidian text-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="px-2.5 py-0.5 rounded-full bg-cobalt/25 border border-cobalt/40 text-cobalt-border font-mono text-[10px] font-semibold uppercase tracking-[0.12em] shrink-0">
               {item?.evidence_type || "evidence"}
             </span>
-            <h3 className="text-sm font-semibold text-zinc-900 truncate">
+            <h3 className="font-display font-bold text-lg uppercase tracking-wide text-white truncate">
               {item?.filename || "Loading evidence..."}
             </h3>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {item && (
               <button
                 onClick={handleDownload}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 hover:border-white/45 bg-white/5 hover:bg-white/10 text-[11px] font-semibold uppercase tracking-[0.08em] text-white transition"
               >
                 <Download className="h-3.5 w-3.5" /> Original
               </button>
             )}
-            <button onClick={onClose} className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/60">
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition"
+            >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto p-6">
           {loading ? (
-            <div className="h-64 flex items-center justify-center text-xs text-zinc-500">Loading evidence details...</div>
+            <div className="h-64 flex items-center justify-center text-xs font-mono uppercase tracking-[0.12em] text-navy-muted">
+              Loading evidence provenance...
+            </div>
           ) : err ? (
-            <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">{err}</div>
+            <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">{err}</div>
           ) : item ? (
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-              <div className="lg:col-span-3 space-y-3">
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+              <div className="lg:col-span-3 space-y-4">
                 {item.evidence_type === "image" && mediaUrl ? (
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-950 overflow-hidden flex items-center justify-center">
+                  <div className="rounded-xl border border-obsidian-border bg-obsidian overflow-hidden flex items-center justify-center">
                     <img src={mediaUrl} alt={item.filename} className="max-h-[420px] w-auto object-contain" />
                   </div>
                 ) : item.evidence_type === "audio" ? (
-                  <div className="p-6 rounded-lg border border-zinc-200 bg-zinc-50 flex flex-col items-center gap-3">
-                    <FileAudio className="h-10 w-10 text-amber-600" />
-                    <div className="text-xs font-medium text-zinc-800">{item.filename}</div>
+                  <div className="p-7 rounded-xl border border-canvas-line bg-canvas-soft flex flex-col items-center gap-3">
+                    <div className="h-12 w-12 rounded-full bg-cobalt-soft border border-cobalt-border flex items-center justify-center">
+                      <FileAudio className="h-6 w-6 text-cobalt" />
+                    </div>
+                    <div className="text-xs font-semibold text-navy">{item.filename}</div>
                     {mediaUrl ? (
                       <audio controls src={mediaUrl} className="w-full" />
                     ) : (
-                      <p className="text-[11px] text-zinc-500">Synthetic demo transcript record (no binary audio stream).</p>
+                      <p className="text-[11px] text-navy-muted text-center">
+                        Synthetic demo transcript record (no binary audio stream).
+                      </p>
                     )}
                   </div>
                 ) : item.evidence_type === "video" && mediaUrl ? (
-                  <video controls src={mediaUrl} className="w-full rounded-lg border border-zinc-200 max-h-[380px]" />
+                  <video controls src={mediaUrl} className="w-full rounded-xl border border-obsidian-border max-h-[380px] bg-obsidian" />
                 ) : (
-                  <div className="p-8 rounded-lg border border-zinc-200 bg-zinc-50 flex flex-col items-center text-zinc-500">
+                  <div className="p-10 rounded-xl border border-dashed border-canvas-line bg-canvas-soft arch-grid-bg flex flex-col items-center text-navy-muted">
                     {item.evidence_type === "image" ? (
-                      <ImageIcon className="h-8 w-8 mb-2" />
+                      <ImageIcon className="h-8 w-8 mb-2 text-navy/40" />
                     ) : item.evidence_type === "video" ? (
-                      <Film className="h-8 w-8 mb-2" />
+                      <Film className="h-8 w-8 mb-2 text-navy/40" />
                     ) : (
-                      <FileText className="h-8 w-8 mb-2" />
+                      <FileText className="h-8 w-8 mb-2 text-navy/40" />
                     )}
-                    <span className="text-xs">Preview via Download Original</span>
+                    <span className="text-xs font-medium">Preview via Download Original</span>
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2 text-[11px] bg-zinc-50 border border-zinc-200 rounded-lg p-3">
+                <div className="grid grid-cols-2 gap-3 bg-canvas-soft border border-canvas-line rounded-xl p-4">
                   <div>
-                    <span className="text-zinc-500 block">Capture / Upload Time</span>
-                    <span className="font-mono text-zinc-800">
+                    <span className="arch-spec-label block mb-1">Capture / Upload Time</span>
+                    <span className="font-mono text-xs text-navy">
                       {new Date(item.capture_time || item.created_at).toLocaleString()}
                     </span>
                   </div>
                   <div>
-                    <span className="text-zinc-500 block">Zone</span>
-                    <span className="font-medium text-zinc-800">{item.zone_name || "Unassigned"}</span>
+                    <span className="arch-spec-label block mb-1">Zone</span>
+                    <span className="text-xs font-semibold text-navy">{item.zone_name || "Unassigned"}</span>
                   </div>
-                  <div className="col-span-2">
-                    <span className="text-zinc-500 block">MIME / Integrity Metadata</span>
-                    <span className="font-mono text-zinc-700 break-all">
-                      {item.mime_type} • {JSON.stringify(item.metadata_json)}
+                  <div className="col-span-2 pt-2 border-t border-canvas-line">
+                    <span className="arch-spec-label block mb-1">MIME / Integrity Metadata</span>
+                    <span className="font-mono text-[11px] text-navy-muted break-all">
+                      {item.mime_type} · {JSON.stringify(item.metadata_json)}
                     </span>
                   </div>
                 </div>
               </div>
 
               <div className="lg:col-span-2 space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                <div className="arch-spec-label">
                   Extracted Records ({item.extractions.length})
-                </h4>
+                </div>
                 {item.extractions.length === 0 ? (
-                  <div className="p-4 rounded-lg border border-dashed border-zinc-300 text-xs text-zinc-500">
+                  <div className="p-5 rounded-xl border border-dashed border-[#CFD6E2] bg-canvas-soft/60 text-xs text-navy-muted leading-relaxed">
                     No extracted records yet. Select this item in the Evidence Center and click{" "}
-                    <strong>Run Analysis</strong>.
+                    <strong className="text-navy">Run Analysis</strong>.
                   </div>
                 ) : (
                   item.extractions.map((ex) => (
-                    <div key={ex.id} className="p-3.5 rounded-lg border border-zinc-200 bg-zinc-50 space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-zinc-900 capitalize">
+                    <div key={ex.id} className="p-4 rounded-xl border border-canvas-line bg-canvas-soft/70 space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-navy capitalize">
                           {ex.extraction_type.replace(/_/g, " ")}
                         </span>
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-zinc-200 text-zinc-600">
+                        <span className="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-white border border-canvas-line text-cobalt">
                           {ex.status}
                         </span>
                       </div>
-                      <pre className="text-[11px] font-mono bg-white border border-zinc-200 rounded p-2.5 overflow-x-auto max-h-72 text-zinc-800 whitespace-pre-wrap">
+                      <pre className="text-[11px] font-mono bg-white border border-canvas-line rounded-lg p-3 overflow-x-auto max-h-72 text-navy whitespace-pre-wrap">
                         {JSON.stringify(ex.parsed_output, null, 2)}
                       </pre>
                     </div>
                   ))
                 )}
-                <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200/80 text-[11px] text-amber-900 flex items-start gap-2">
-                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
-                  <span>Advisory observation only. Engineers must review and confirm findings before project sign-off.</span>
+                <div className="p-3 rounded-xl bg-cobalt-soft border border-cobalt-border text-[11px] text-navy flex items-start gap-2.5">
+                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-cobalt" />
+                  <span className="leading-relaxed">
+                    Advisory observation only. Engineers must review and confirm findings before project sign-off.
+                  </span>
                 </div>
               </div>
             </div>

@@ -14,11 +14,11 @@ from app.ai.prompts.templates import (
     SITE_NOTE_SYSTEM_PROMPT,
     VISION_SYSTEM_PROMPT,
 )
-from app.ai.providers.groq_provider import (
-    GroqConfigurationError,
-    GroqProvider,
-    GroqRateLimitError,
-    GroqRequestError,
+from app.ai.providers.gemini_provider import (
+    GeminiConfigurationError,
+    GeminiProvider,
+    GeminiRateLimitError,
+    GeminiRequestError,
 )
 from app.ai.rag.retriever import retrieve_knowledge
 from app.core.config import get_settings
@@ -133,7 +133,7 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
     run.started_at = datetime.now(timezone.utc)
     db.commit()
 
-    groq_provider = GroqProvider()
+    gemini_provider = GeminiProvider()
     storage = get_storage()
 
     initial_state: SiteSenseState = {
@@ -164,9 +164,9 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
     }
 
     def _check_call_budget(state: SiteSenseState) -> None:
-        if state.get("model_calls_count", 0) >= settings.GROQ_MAX_CALLS_PER_WORKFLOW:
-            raise GroqRateLimitError(
-                f"Workflow model call limit ({settings.GROQ_MAX_CALLS_PER_WORKFLOW}) reached."
+        if state.get("model_calls_count", 0) >= settings.GEMINI_MAX_CALLS_PER_WORKFLOW:
+            raise GeminiRateLimitError(
+                f"Workflow model call limit ({settings.GEMINI_MAX_CALLS_PER_WORKFLOW}) reached."
             )
 
     def intake_node(state: SiteSenseState) -> SiteSenseState:
@@ -261,10 +261,10 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
         obs_results: list[dict[str, Any]] = []
         pending: list[dict[str, Any]] = list(state.get("pending_findings", []))
         safety_obs: list[dict[str, Any]] = list(state.get("safety_observations", []))
-        model_used = settings.GROQ_VISION_MODEL
+        model_used = settings.GEMINI_VISION_MODEL
 
         try:
-            # Collect images (or sampled frames for video), max 3 per Groq request
+            # Collect images (or sampled frames for video), max 3 per Gemini request
             image_entries: list[tuple[dict[str, Any], bytes, float | None]] = []
             for item in visual_items:
                 if item["evidence_type"] == "image":
@@ -281,7 +281,7 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
                     for fr in frames[:3]:
                         image_entries.append((item, fr["bytes"], fr["timestamp_seconds"]))
 
-            batch_size = settings.GROQ_MAX_IMAGES_PER_REQUEST
+            batch_size = settings.GEMINI_MAX_IMAGES_PER_REQUEST
             for i in range(0, len(image_entries), batch_size):
                 batch = image_entries[i : i + batch_size]
                 _check_call_budget(state)
@@ -295,7 +295,7 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
                     f"Files: {', '.join(b[0]['filename'] for b in batch)}. "
                     "Describe visible construction work, materials, equipment, and any potential safety or quality concerns."
                 )
-                resp = groq_provider.analyze_images_json(
+                resp = gemini_provider.analyze_images_json(
                     system_prompt=VISION_SYSTEM_PROMPT,
                     user_prompt=user_prompt,
                     images_bytes=[b[1] for b in batch],
@@ -363,9 +363,9 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
                 f"Extracted {len(obs_results)} visual observation(s)",
                 dur, model_id=model_used,
             )
-        except (GroqRateLimitError, GroqConfigurationError, GroqRequestError, ValidationError) as exc:
+        except (GeminiRateLimitError, GeminiConfigurationError, GeminiRequestError, ValidationError) as exc:
             dur = int((time.perf_counter() - t0) * 1000)
-            err_type = "rate_limited" if isinstance(exc, GroqRateLimitError) else "failed"
+            err_type = "rate_limited" if isinstance(exc, GeminiRateLimitError) else "failed"
             state["status"] = err_type
             state["errors"].append({"node": "vision_node", "type": type(exc).__name__, "message": str(exc)})
             _log_step(
@@ -393,19 +393,21 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
                 raw_bytes = storage.get_bytes(item["storage_key"])
                 ext = "." + item["filename"].rsplit(".", 1)[-1].lower() if "." in item["filename"] else ".wav"
                 wav_bytes = convert_audio_to_wav_16k(raw_bytes, ext)
-                stt_resp = groq_provider.transcribe_audio(
+                stt_resp = gemini_provider.transcribe_audio(
                     audio_bytes=wav_bytes,
-                    filename="audio.wav",
+                    filename=item["filename"] if wav_bytes is raw_bytes else "audio.wav",
                     content_hash=item["sha256"],
                     prompt_version=PROMPT_VERSION,
                     db=db,
                     project_id=state["project_id"],
                 )
                 state["model_calls_count"] = state.get("model_calls_count", 0) + 1
+                state["token_usage"]["model_calls"] = state["model_calls_count"]
+                state["token_usage"]["total_tokens"] = state["token_usage"].get("total_tokens", 0) + stt_resp.get("tokens", 0)
                 transcript_text = stt_resp["data"].get("text", "")
 
                 _check_call_budget(state)
-                note_resp = groq_provider.generate_text_json(
+                note_resp = gemini_provider.generate_text_json(
                     system_prompt=SITE_NOTE_SYSTEM_PROMPT,
                     user_prompt=f"Transcript: {transcript_text}",
                     content_hash=hashlib.sha256(transcript_text.encode("utf-8")).hexdigest(),
@@ -414,6 +416,8 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
                     project_id=state["project_id"],
                 )
                 state["model_calls_count"] = state.get("model_calls_count", 0) + 1
+                state["token_usage"]["model_calls"] = state["model_calls_count"]
+                state["token_usage"]["total_tokens"] = state["token_usage"].get("total_tokens", 0) + note_resp.get("tokens", 0)
                 draft = SiteNoteDraft.model_validate(note_resp["data"])
 
                 db.add(
@@ -464,17 +468,17 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
                 db, state["run_id"], "stt_node", "completed",
                 f"Transcribed {len(audio_items)} audio file(s)",
                 f"Generated {len(transcripts)} site note draft(s)",
-                dur, model_id=settings.GROQ_STT_MODEL,
+                dur, model_id=settings.GEMINI_STT_MODEL,
             )
-        except (GroqRateLimitError, GroqConfigurationError, GroqRequestError, ValidationError) as exc:
+        except (GeminiRateLimitError, GeminiConfigurationError, GeminiRequestError, ValidationError) as exc:
             dur = int((time.perf_counter() - t0) * 1000)
-            err_type = "rate_limited" if isinstance(exc, GroqRateLimitError) else "failed"
+            err_type = "rate_limited" if isinstance(exc, GeminiRateLimitError) else "failed"
             state["status"] = err_type
             state["errors"].append({"node": "stt_node", "type": type(exc).__name__, "message": str(exc)})
             _log_step(
                 db, state["run_id"], "stt_node", err_type,
                 f"Audio items: {len(audio_items)}", str(exc), dur,
-                model_id=settings.GROQ_STT_MODEL, error_json={"error": str(exc)},
+                model_id=settings.GEMINI_STT_MODEL, error_json={"error": str(exc)},
             )
         return state
 
@@ -518,7 +522,7 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
             db, state["run_id"], "knowledge_node", "completed",
             f"Query: {query[:120]}",
             f"Retrieved {len(passages)} knowledge passage(s)",
-            dur, model_id=settings.HF_EMBEDDING_MODEL,
+            dur, model_id=settings.GEMINI_EMBEDDING_MODEL if settings.EMBEDDING_BACKEND.lower() == "gemini" else "local-hash-384",
         )
         return state
 
@@ -550,7 +554,7 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
                     "transcripts": [t.get("text", "")[:300] for t in state.get("transcripts", [])[:2]],
                 }
                 c_hash = hashlib.sha256(json.dumps(summary_payload, sort_keys=True).encode("utf-8")).hexdigest()
-                resp = groq_provider.generate_text_json(
+                resp = gemini_provider.generate_text_json(
                     system_prompt=PROGRESS_SYNTHESIS_SYSTEM_PROMPT,
                     user_prompt=json.dumps(summary_payload),
                     content_hash=c_hash,
@@ -559,6 +563,8 @@ def run_sitesense_workflow(db: Session, run_id: str) -> AgentRun:
                     project_id=state["project_id"],
                 )
                 state["model_calls_count"] = state.get("model_calls_count", 0) + 1
+                state["token_usage"]["model_calls"] = state["model_calls_count"]
+                state["token_usage"]["total_tokens"] = state["token_usage"].get("total_tokens", 0) + resp.get("tokens", 0)
                 for item in resp["data"].get("assessments", []):
                     ProgressAssessment.model_validate(item)
             except Exception as exc:

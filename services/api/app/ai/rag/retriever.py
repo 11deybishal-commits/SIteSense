@@ -2,7 +2,7 @@ import math
 from typing import Any
 from sqlalchemy.orm import Session
 
-from app.ai.providers.hf_embeddings import get_embedding_provider
+from app.ai.providers.embedding_provider import get_embedding_provider
 from app.ai.rag.chunker import chunk_segments
 from app.db.models import Document, KnowledgeChunk
 
@@ -24,8 +24,8 @@ def index_document_chunks(
     segments: list[dict[str, Any]],
 ) -> int:
     """
-    Chunk, embed locally with HF all-MiniLM-L6-v2, deduplicate by chunk_hash,
-    and store in knowledge_chunks.
+    Chunk, embed with Gemini (gemini-embedding-001 at 384-dim with local fallback),
+    deduplicate by chunk_hash, and store in knowledge_chunks.
     """
     chunks = chunk_segments(segments)
     if not chunks:

@@ -13,11 +13,13 @@ node_modules/
 apps/web/.next/
 apps/web/out/
 apps/web/dist/
+*.tsbuildinfo
 npm-debug.log*
 
 # Environment & local caches
 .env
-.env.local
+.env.*
+!.env.example
 .local_storage/
 .model-cache/
 *.log

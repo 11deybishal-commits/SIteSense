@@ -242,7 +242,7 @@ def seed_demo_data(db: Session) -> dict:
         EvidenceExtraction(
             evidence_id=voice_ev.id,
             extraction_type="speech_to_text",
-            model_id="whisper-large-v3-turbo",
+            model_id="gemini-2.5-flash",
             prompt_version="demo_seed",
             raw_output_json={"text": "Second floor east wing blockwork is nearly complete, but delivery of cement bags is delayed."},
             parsed_output_json={

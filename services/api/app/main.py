@@ -63,7 +63,9 @@ def health():
     return {
         "status": "ok",
         "app": settings.APP_NAME,
-        "groq_configured": bool(settings.GROQ_API_KEY),
+        "ai_provider": "gemini",
+        "gemini_configured": bool(settings.GEMINI_API_KEY),
+        "embedding_backend": settings.EMBEDDING_BACKEND,
         "storage_backend": settings.STORAGE_BACKEND,
         "queue_backend": settings.QUEUE_BACKEND,
     }

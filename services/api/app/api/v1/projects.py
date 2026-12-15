@@ -380,7 +380,25 @@ async def import_schedule_csv(
         for p in preds:
             edges.append((tc, p))
 
-    dep_errors = validate_schedule_dependencies(task_codes, edges)
+    existing_milestones = db.query(Milestone).filter(Milestone.project_id == project_id).all()
+    existing_by_code = {m.task_code: m for m in existing_milestones}
+    existing_code_by_id = {m.id: m.task_code for m in existing_milestones}
+    existing_deps = (
+        db.query(MilestoneDependency)
+        .filter(MilestoneDependency.milestone_id.in_(list(existing_code_by_id.keys())))
+        .all()
+        if existing_code_by_id
+        else []
+    )
+    existing_edges = [
+        (existing_code_by_id[d.milestone_id], existing_code_by_id[d.predecessor_milestone_id])
+        for d in existing_deps
+        if d.milestone_id in existing_code_by_id and d.predecessor_milestone_id in existing_code_by_id
+    ]
+    all_task_codes = list(seen_codes | set(existing_by_code.keys()))
+    all_edges = existing_edges + edges
+
+    dep_errors = validate_schedule_dependencies(all_task_codes, all_edges)
     if dep_errors:
         raise HTTPException(status_code=400, detail="; ".join(dep_errors))
 
@@ -390,7 +408,7 @@ async def import_schedule_csv(
 
     imported = 0
     updated = 0
-    ms_by_code: dict[str, Milestone] = {}
+    ms_by_code: dict[str, Milestone] = dict(existing_by_code)
     for r in rows:
         tc = r["task_code"].strip()
         zcode = (r.get("zone_code") or "").strip()
